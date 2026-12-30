@@ -7,14 +7,17 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 |---|---|
 | `rules/` | Numbers and calculations in plain C#, without Godot |
 | `tests/` | Their tests |
-| `game/` | Everything that needs Godot. `game/dev` tools, `game/showroom` the test room |
+| `game/` | Everything that needs Godot. `game/world` the arena and its light, `game/player` movement and first-person eyes, `game/practice` the heart to run around in (starts with Play, until there is a match), `game/dev` tools, `game/showroom` the test room |
 | `assets/` | `models` (painted GLBs with glow), `audio`, `textures`, `ui` (the user's drawings), `fonts` (Open Font License, Permanent Marker under Apache 2.0; texts beside them) |
 | `tools/` | `check.sh`, `shoot.sh`, and `art/`, which makes the models, textures and sounds |
-| `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `world/` (every part of every place) |
+| `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `moves/` (recorded runs, see section 5), `still_*.jpg` (three views to match light against). `assets/world/` holds every part of every place |
 
 ## 2. Commands (from WSL, in the project folder)
-- `bash tools/check.sh`: build without warnings, tests, import, a start without errors. No commit without it.
+- `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, and bots that try to get stuck. No commit without it.
 - `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
+- A picture from a fixed spot: `bash tools/shoot.sh res://game/practice/practice.tscn name 2 1338x495 -- still=1 clean=1 eye=0,10.49,36.5 at=0,10.3,60` is the view of `docs/reference/still_start.jpg`. `still_organ`: eye 70,30,100 at 0,12,0. `still_far`: eye -20,22,40 at -200,60,60.
+- One recorded run, line by line: `$GODOT --headless --path $WIN res://game/dev/move_test.tscn -- move=walls`. More bots or other luck: `bots=300 seed=5`.
+- Speed without the limit of the screen: `GODOT_ARGS=--disable-vsync bash tools/shoot.sh ...`; the picture shows the fps.
 - Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
 - Sounds: `python tools/art/make_sfx.py assets/audio`. Border parts: `python tools/art/cut_border.py assets/ui`.
 - The scripts in `tools/art` need numpy, scipy and Pillow: `python3 -m venv ~/.venvs/art && ~/.venvs/art/bin/pip install numpy scipy pillow`, then use that Python. `facet.py` needs the `sculta` program (`~/src/sculta/target/release` on the PATH).
@@ -23,9 +26,9 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork) and phase 1 (the rules, in `rules/`) are done. Next: phase 2, the first playable version, starting with movement.
+Phase 0 (groundwork) and phase 1 (the rules, in `rules/`) are done. Phase 2, the first playable version, has begun: movement and the living heart arena (steps 15 to 17) are built and wait for the user's verdict. Next: gun and hook, then the first enemies.
 - `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
-- Not ported yet, because they belong to screens or light: `Comfort` (settings), `SceneGrade`, `Flesh`. `CueTimes` is not needed: every sound is a file of its own.
+- Not ported yet, because they belong to screens or light: `Comfort` (settings). `CueTimes` is not needed: every sound is a file of its own.
 - Left out for good, because nothing in Roblox used them: the old pull cone and its numbers, the flat steering, `ORGAN_NAME`, the hit result's `appliedTag`.
 Reference pictures of effects, objectives, the card choice and the end screens are not taken yet. Whoever builds one of them takes them first.
 
@@ -38,12 +41,17 @@ Everything that is not the same, on purpose or not yet.
 | Doctors have captions, no voice | Roblox made the voice. The user records lines later |
 | Sounds are one file each, not one sheet of cues | The sheet only existed for Roblox's uploads |
 | E. coli, Strep, Aspergillus, Candida, Trypanosoma, the tumor, the artery's blood and the Macrophage gun's muscle glow | They were painted with glow, but Roblox never finished their texture packs |
+| Every jump reaches its full height | Roblox's own character code (the Humanoid) sometimes eats part of it: a jump out of a slide uphill hardly leaves the ground, a hop after a deep landing gets about 60%. Nothing in the game asked for that, and in Godot there is no Humanoid |
+| You slide out of tight corners where Roblox holds you | The same Humanoid brakes on edges that are too steep |
+| Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
+| Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
+| Light shafts, floating motes and the droplets' shine are missing | Steps 22 and 23 |
 | The whole border drawing is shown | Roblox rejected its left half |
 
 The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
 
 ## 4b. Building the places and models from the reference
-**World data** (`docs/reference/world/`)
+**World data** (`assets/world/`)
 - `*.jsonl`: every part. `cf` is the middle of the part's box and a rotation vector (axis times angle). Left out when usual: `Transparency` 0, `CanCollide` true, and so on (see `export_world.luau`).
 - `places.json`: what is not a part: spawn holes with their direction, cover circles (enemies steer around them), player spawn, organ, wall height.
 - A `Block` with a `SpecialMesh` child is drawn as an ellipsoid of the block's size (over 450 per organ). `OrganCore` is a `Ball` of 9.5 x 11.5 x 8.8, but Roblox draws and collides a ball as wide as its smallest side: 8.8.
@@ -68,7 +76,7 @@ Marked `(odd: ...)` in `docs/reference/features.md` with file and line. Copy the
 2. Rooted, trapped or pinned enemies still bite and shoot (only hooked ones stop): fix.
 3. An ability on cooldown gives no answer: a small buzzer sound, no text. (Low, never squeaky.)
 4. The `V` list stays open over the card choice, death and end screens: fix, it closes.
-5. Reduced motion leaves out recoil, view bob and camera lean: these three get a setting of their own.
+5. Reduced motion leaves out recoil, view bob and camera lean: each gets its own switch, three in all.
 6. Only the whole-screen hurt flash is limited to three a second: fix, the edge and side flashes count too.
 
 Not decided yet:
@@ -80,7 +88,7 @@ Not decided yet:
 
 ## 5. Lessons
 ### Godot
-- **The worlds are data.** Roblox builds each arena from fixed random seeds, so it is always the same. `docs/reference/world/*.jsonl` holds every part of the three organs, the lobby and the lab as they stood in the running game (`tools/roblox/export_world.luau`): place as x, y, z and a rotation vector, `p` the parent, `on` the part it is welded to. Load these instead of porting the generators.
+- **The worlds are data.** Roblox builds each arena from fixed random seeds, so it is always the same. `assets/world/*.jsonl` holds every part of the three organs, the lobby and the lab as they stood in the running game (`tools/roblox/export_world.luau`): place as x, y, z and a rotation vector, `p` the parent, `on` the part it is welded to. Load these instead of porting the generators.
 - **Glow maps carry the colour of the part.** Roblox multiplies glow with the colour, Godot adds it as light, and a white mask burns out.
 - **Godot 4.8 needs `net10.0`.** `net8.0` fails when the packages are restored.
 - **A class must have the same name as its file,** or Godot does not find the script.
@@ -96,6 +104,16 @@ Not decided yet:
 - **Luau's `%` is never negative, C#'s is.** The heartbeat asks for times before 0.
 - **Tests run side by side.** One that changes `Tuning` must be in the xunit collection "Changes Tuning", together with those that read the same value.
 - **Print numbers with the invariant culture,** or a German Windows writes "0,5".
+
+- **Record the original, then replay it.** `docs/reference/moves/` are runs in Roblox, one line per step: time, place, velocity, camera, step, keys. `MoveTest` presses the same keys and measures the distance. It found in minutes what no eye would: the floor stood 0.25 too high, a key works one step late. On the moving floor Godot stays within 0.05 studs of Roblox while standing. Before recording: take out the enemies (you run into them), start the match with the arena already still (switching it off later freezes the pose of that moment, with its speed), and pin the floor layout.
+- **Do not chase a difference that starts at one moment.** Look at that moment line by line. Each time it was an enemy, the Humanoid or a wrong assumption, not the formula.
+- **A moved node reaches the physics only at the end of the frame.** Moving floors go straight to `PhysicsServer3D.BodySetState`, or everyone stands on the floor of one step ago.
+- **`CastMotion` only comes close.** For an exact height take the touching point and normal, and work out the plane.
+- **Reuse query objects.** Sixteen rays a step, each with a new `PhysicsRayQueryParameters3D`, make thousands of objects a second.
+- **Fit light, do not guess it.** Light adds up, so render ambient, lamps and fog apart and let least squares find how strong each is in Roblox's picture. The colours only fitted after Roblox's film curve (Narkowicz' ACES) was in. `SceneGrade` bakes the curve and the grade into one colour table.
+- **A new `Camera3D` sees 75 degrees,** the game 84. Pictures from different angles cannot be compared.
+- **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
+- **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
 
 ### Still true from Roblox
 - **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
