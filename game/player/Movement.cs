@@ -166,7 +166,7 @@ public partial class Movement : CharacterBody3D
         else if (sliding)
         {
             if (!Sliding)
-                flat = StartSlide(flat, velocity - floorVelocity, wasGrounded || floor == null ? null : n, want);
+                flat = StartSlide(flat, velocity - floorVelocity, wasGrounded ? null : floor?.Normal, want);
             var speed = (float)MoveMath.SlideSpeed(Math.Max(flat.Length(), M.SlideSpeed), flat.Length() > 1 ? slopeRise / flat.Length() : 0,
                 M.SlideSpeed, M.SlideSlopePull, M.SlideDrag, M.MaxSpeed, dt);
             if (!wish.IsZeroApprox())

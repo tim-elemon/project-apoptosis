@@ -13,8 +13,9 @@ namespace Apoptosis;
 /// </summary>
 public partial class MoveTest : Node3D
 {
-    // How long Godot must stay within a stud of Roblox. After that Roblox's own character code cuts a jump short or
-    // brakes on a steep edge (HANDOFF section 4), and from then on the two are in different places.
+    // How long Godot must stay within a stud of Roblox. After that they are in different places: Roblox's
+    // character code cut a jump short (pillar, dashslide, airdash), a landing missed its limit by a hair (walls, hop), or
+    // Roblox turned one step earlier than the replay (turn).
     private static readonly (string Name, double Seconds)[] Recordings =
     [
         ("run", 2.3), ("turn", 1.5), ("hop", 1.9), ("dashslide", 2.7), ("airdash", 1.8), ("walls", 2.7), ("pillar", 3.3), ("ride", 5.4), ("ridewall", 5),
@@ -33,6 +34,8 @@ public partial class MoveTest : Node3D
         foreach (var (name, seconds) in Recordings)
             if (one is "" || one == name)
                 good &= Replay(name, seconds, one != "");
+        if (one == "")
+            good &= LittleGarbage();
         if (one == "")
             good &= DropBots(int.Parse(Shoot.Arg("bots", "80")), 15);
         GD.Print(good ? "movement passed" : "movement FAILED");
@@ -83,6 +86,28 @@ public partial class MoveTest : Node3D
         GD.Print($"{name,-10} off by {sum / rows.Length:0.00} studs on average, {worst:0.00} at most, over {N(rows.Length - 1, 0) - start:0.0} s; within 1 stud for {together:0.00} s");
         body.Free();
         return together >= seconds;
+    }
+
+    // Garbage is collected in one go, and the whole game stands still for it: 5 MB a second once froze it every ten seconds.
+    private bool LittleGarbage()
+    {
+        const int steps = 600;
+        var body = new Movement();
+        AddChild(body);
+        body.Place(_arena.SpawnPos + Vector3.Up * 4);
+        double PerStep(Action step)
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < steps; i++)
+                step();
+            return (GC.GetAllocatedBytesForCurrentThread() - before) / 1024.0 / steps;
+        }
+        _arena.Still = false;
+        var arena = PerStep(() => _arena.MoveTo(_arena.Now + 1 / 120.0, 1 / 120.0));
+        var player = PerStep(() => body.Step(1 / 120.0, new Movement.Wish(Vector3.Forward, Vector3.Forward, false, false)));
+        body.Free();
+        GD.Print($"garbage per step: arena {arena:0.0} KB, player {player:0.0} KB");
+        return arena < 1 && player < 16;
     }
 
     // Bots fall all over the moving heart and run, jump, dash and slide wherever they like. One that cannot get three

@@ -12,6 +12,7 @@ public partial class Shoot : Node
     public override async void _Ready()
     {
         var size = Arg("size", "1920x1080").Split('x');
+        GetWindow().Mode = Window.ModeEnum.Windowed; // the game itself starts maximised
         // A title bar would take its height from the picture.
         GetWindow().Borderless = true;
         GetWindow().Position = Vector2I.Zero;

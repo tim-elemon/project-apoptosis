@@ -31,6 +31,20 @@ public sealed record SceneGrade(
 
     public Color Glow => new(GlowColor);
 
+    /// <summary>The light that the film curve turns back into this colour: glowing parts show their own.</summary>
+    public Color Unfilmed(Color shown)
+    {
+        var light = shown.SrgbToLinear();
+        for (var i = 0; i < 3; i++)
+        {
+            // y = x(2.51x + 0.03) / (x(2.43x + 0.59) + 0.14), solved for x
+            var y = Math.Min(light[i], 0.95f);
+            var (a, b, c) = (2.51f - 2.43f * y, 0.03f - 0.59f * y, -0.14f * y);
+            light[i] = (-b + MathF.Sqrt(b * b - 4 * a * c)) / (2 * a) / Mathf.Pow(2, (float)Exposure);
+        }
+        return light;
+    }
+
     public static OmniLight3D Lamp(Color color, float brightness, float range, Vector3 at) => new()
     {
         LightColor = color,

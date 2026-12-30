@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
@@ -12,7 +13,7 @@ namespace Apoptosis;
 public partial class Practice : Node3D
 {
     private readonly Arena _arena = Arena.Create(Shoot.Arg("stage", "heart"));
-    private readonly Player _player = new() { Name = "Player" };
+    private readonly Player _player = new() { Name = "Player", Body = { SpeedMult = 1.05 } }; // what the user's class level gives them in Roblox
     private readonly Label _text = new() { Position = new Vector2(24, 20) };
     private readonly Label _aim = new() { Text = "+", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
 
@@ -84,15 +85,21 @@ public partial class Practice : Node3D
         }
     }
 
+    private readonly Queue<double> _frames = new();
+
     public override void _Process(double delta)
     {
+        _frames.Enqueue(delta);
+        if (_frames.Count > 2000)
+            _frames.Dequeue();
         var body = _player.Body;
         if (body.GlobalPosition.Y < -80)
             Restart();
         _text.Text = $"""
             WASD run   Space jump (hold to hop)   Shift dash   C or Ctrl slide   Space at a wall: wall jump
-            R back to the start   H hold the arena still   L change the floor   - / + mouse speed ({Player.MouseSpeed:0.00})   Esc free the mouse
-            speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   dashes {new string('●', (int)body.Dashes)}{new string('○', (int)(Rules.Tuning.Movement.Dashes - Math.Floor(body.Dashes)))}   {Engine.GetFramesPerSecond()} fps
+            R back to the start   H hold the arena still   L change the floor
+            - / + mouse speed ({Player.MouseSpeed:0.00})   Esc free the mouse
+            speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   dashes {new string('●', (int)body.Dashes)}{new string('○', (int)(Rules.Tuning.Movement.Dashes - Math.Floor(body.Dashes)))}   {Engine.GetFramesPerSecond()} fps   longest frame {_frames.Max() * 1000:0} ms
             """;
     }
 }

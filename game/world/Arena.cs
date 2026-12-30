@@ -95,8 +95,8 @@ public partial class Arena : Node3D
             var move = Shift(f.Kind, f.Home.Origin, Now);
             var velocity = (move - f.Moved) / (float)delta;
             f.Body.ConstantLinearVelocity = velocity.Length() < FastestCarry ? velocity : Vector3.Zero;
-            // Straight to the physics: a moved node only gets there at the end of the frame.
-            PhysicsServer3D.BodySetState(f.Body.GetRid(), PhysicsServer3D.BodyState.Transform, new Transform3D(f.Home.Basis, f.Home.Origin + move));
+            f.Body.Position = f.Home.Origin + move;
+            f.Body.ForceUpdateTransform(); // or the physics only hears of it at the end of the frame
             f.Moved = move;
         }
     }
@@ -204,8 +204,10 @@ public partial class Arena : Node3D
             // The tissue shader takes alpha as a seed, so that neighbours do not show the same piece of the picture.
             var look = Text(p, "MaterialVariant") is { Length: > 0 } tissue ? tissue : Text(p, "Material") == "Neon" ? "Neon" : "Plain";
             color.A = look is "Neon" or "Plain" ? 1 - clear : id * 0.618f % 1;
+            if (look == "Neon")
+                color = SceneGrade.Of(StageId).Unfilmed(color);
             if (clear > 0)
-                look = "Veil";
+                look = look == "Neon" ? "NeonVeil" : "Veil";
             if (shape is "Ball" or "Ellipsoid")
                 shape = size[(int)size.MaxAxisIndex()] > 12 ? "Ball" : "Bead";
             if (!batches.TryGetValue((shape, look), out var list))
@@ -300,10 +302,10 @@ public partial class Arena : Node3D
             return new StandardMaterial3D
             {
                 VertexColorUseAsAlbedo = true,
-                VertexColorIsSrgb = true,
+                VertexColorIsSrgb = !look.StartsWith("Neon"),
                 Roughness = 0.6f,
                 ShadingMode = look == "Plain" ? BaseMaterial3D.ShadingModeEnum.PerPixel : BaseMaterial3D.ShadingModeEnum.Unshaded,
-                Transparency = look == "Veil" ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
+                Transparency = look.EndsWith("Veil") ? BaseMaterial3D.TransparencyEnum.Alpha : BaseMaterial3D.TransparencyEnum.Disabled,
             };
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/world/tissue.gdshader") };
         foreach (var map in new[] { "", "_normal", "_rough", "_glow" })

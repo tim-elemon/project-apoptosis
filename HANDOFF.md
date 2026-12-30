@@ -44,6 +44,7 @@ Everything that is not the same, on purpose or not yet.
 | Every jump reaches its full height | Roblox's own character code (the Humanoid) sometimes eats part of it: a jump out of a slide uphill hardly leaves the ground, a hop after a deep landing gets about 60%. Nothing in the game asked for that, and in Godot there is no Humanoid |
 | You slide out of tight corners where Roblox holds you | The same Humanoid brakes on edges that are too steep |
 | Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
+| The practice room runs at 1.05 times the normal speed | The user's class level gives them that in Roblox, so the two compare fairly. A match will use the real level |
 | Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
 | Light shafts, floating motes and the droplets' shine are missing | Steps 22 and 23 |
 | The whole border drawing is shown | Roblox rejected its left half |
@@ -106,8 +107,9 @@ Not decided yet:
 - **Print numbers with the invariant culture,** or a German Windows writes "0,5".
 
 - **Record the original, then replay it.** `docs/reference/moves/` are runs in Roblox, one line per step: time, place, velocity, camera, step, keys. `MoveTest` presses the same keys and measures the distance. It found in minutes what no eye would: the floor stood 0.25 too high, a key works one step late. On the moving floor Godot stays within 0.05 studs of Roblox while standing. Before recording: take out the enemies (you run into them), start the match with the arena already still (switching it off later freezes the pose of that moment, with its speed), and pin the floor layout.
-- **Do not chase a difference that starts at one moment.** Look at that moment line by line. Each time it was an enemy, the Humanoid or a wrong assumption, not the formula.
-- **A moved node reaches the physics only at the end of the frame.** Moving floors go straight to `PhysicsServer3D.BodySetState`, or everyone stands on the floor of one step ago.
+- **Do not chase a difference that starts at one moment.** Look at that moment line by line. It was an enemy, the Humanoid, a landing that missed its limit by a hair, or the replay's guess of when a key counts; never the formula.
+- **A moved node reaches the physics only at the end of the frame,** and everyone would stand on the floor of one step ago. `ForceUpdateTransform()` sends it at once. Not `PhysicsServer3D.BodySetState`: it wraps every transform in a new object, and collecting those froze the game for 70 ms every ten seconds. `MoveTest` now measures the garbage.
+- **Measure single long frames, not only the average.** 248 fps on average hid that freeze.
 - **`CastMotion` only comes close.** For an exact height take the touching point and normal, and work out the plane.
 - **Reuse query objects.** Sixteen rays a step, each with a new `PhysicsRayQueryParameters3D`, make thousands of objects a second.
 - **Fit light, do not guess it.** Light adds up, so render ambient, lamps and fog apart and let least squares find how strong each is in Roblox's picture. The colours only fitted after Roblox's film curve (Narkowicz' ACES) was in. `SceneGrade` bakes the curve and the grade into one colour table.

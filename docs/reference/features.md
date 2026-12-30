@@ -114,7 +114,7 @@ Tick a line only after you have seen, heard or tested it in Godot. Ground truth 
 - [ ] Recoil kicks the camera up and a bit sideways, then most settles back; 35% less while aiming (GunFeel:101)
 - [ ] Gun jumps back and turns with each shot (GunFeel:102)
 - [ ] Gun trails behind turns, strafing and falling; 80% less while aiming (GunFeel:81-94)
-- [x] View bob while running (0.12 up, 0.08 sideways), 85% less while aiming, none in a slide (HUD:2259-2269)
+- [ ] View bob while running (0.12 up, 0.08 sideways), 85% less while aiming, none in a slide (HUD:2259-2269)
 - [x] Camera leans when strafing, sliding and beside a wall (GunFeel:57-62)
 - [x] Camera drops 2.15 in a slide (HUD:2272)
 - [x] Camera dips on hard landings, from fall speed 12 up (GunFeel:120)
