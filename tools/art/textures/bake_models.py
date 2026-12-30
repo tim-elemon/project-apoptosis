@@ -363,14 +363,14 @@ def bake(name, part_name, part, parts, look, seed):
     n /= np.linalg.norm(n, axis=2, keepdims=True)
     rough = np.clip(look["wet"] + 0.30 * (1 - detail) + 0.25 * crease, 0.05, 1)
 
-    def image(a, kind="JPEG"):
+    def image(a):
         buf = io.BytesIO()
-        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(buf, kind, quality=90)
+        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(buf, "JPEG", quality=90)
         return buf.getvalue()
 
     return part_name, dict(colour=image(colour), normal=image(n * 0.5 + 0.5),
                            rough=image(np.dstack([np.zeros_like(rough), rough, np.zeros_like(rough)])),
-                           glow=image(glow, "PNG") if look["glow"] else None)
+                           glow=image(colour * glow[..., None] ** (1 / 2.2)) if look["glow"] else None)  # Godot adds it as light, so it needs the colour
 
 
 def write_glb(path, parts, maps):

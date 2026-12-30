@@ -3,41 +3,59 @@ using Godot;
 
 namespace Apoptosis;
 
-/// <summary>Phase 0's test room: shows every model and picture, and plays every sound once with "-- sounds".</summary>
+/// <summary>Phase 0's test room: shows every model, picture and font, and plays every sound once with "-- sounds".</summary>
 public partial class Showroom : Node3D
 {
-    private const float Gap = 9;
-    private const int PerRow = 8;
+    private const float Gap = 8.6f;
+    private const int PerRow = 11;
+    private const int PicturesPerRow = 16;
 
     public override void _Ready()
     {
-        var names = ResourceLoader.ListDirectory("res://assets/models").Where(f => f.EndsWith(".glb")).ToArray();
+        var names = Files("res://assets/models", ".glb").Select(f => f.GetFile()).ToArray();
         for (var i = 0; i < names.Length; i++)
         {
             var model = GD.Load<PackedScene>("res://assets/models/" + names[i]).Instantiate<Node3D>();
             AddChild(model);
             var box = Bounds(model);
             var scale = 6 / Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z));
-            var spot = new Vector3((i % PerRow - (PerRow - 1) / 2f) * Gap, 0, i / PerRow * -Gap);
+            var spot = new Vector3((i % PerRow - (PerRow - 1) / 2f) * Gap, i / PerRow * -Gap, 0);
             model.Scale = Vector3.One * scale;
-            model.Position = spot - box.GetCenter() * scale;
-            AddChild(new Label3D { Text = names[i], Position = spot + new Vector3(0, -3.9f, 2), PixelSize = 0.012f });
+            model.Rotation = new Vector3(0, Mathf.DegToRad(-55), 0);
+            model.Position = spot - model.Basis * box.GetCenter();
+            Caption(names[i], spot + new Vector3(0, -3.9f, 4));
         }
-        var sounds = ResourceLoader.ListDirectory("res://assets/audio").Where(f => f.EndsWith(".wav")).ToArray();
-        var broken = sounds.Count(f => GD.Load<AudioStream>("res://assets/audio/" + f).GetLength() <= 0);
-        GD.Print($"SHOWROOM {names.Length} models, {sounds.Length} sounds, {broken} without length");
+        var pictures = new[] { "textures", "ui" }.SelectMany(d => Files($"res://assets/{d}", ".png", ".jpg")).ToArray();
+        for (var i = 0; i < pictures.Length; i++)
+        {
+            var picture = GD.Load<Texture2D>(pictures[i]);
+            var spot = new Vector3((i % PicturesPerRow - (PicturesPerRow - 1) / 2f) * 5.6f, 20 - i / PicturesPerRow * 6.2f, 0);
+            AddChild(new Sprite3D { Texture = picture, Position = spot, PixelSize = 4.6f / Mathf.Max(picture.GetWidth(), picture.GetHeight()) });
+            Caption(pictures[i].GetFile(), spot + new Vector3(0, -2.8f, 0));
+        }
+        var fonts = Files("res://assets/fonts", ".ttf");
+        for (var i = 0; i < fonts.Length; i++)
+            AddChild(new Label3D { Text = fonts[i].GetFile() + " 0123", Font = GD.Load<Font>(fonts[i]), FontSize = 96, PixelSize = 0.012f, Position = new Vector3((i - 1.5f) * 22, 25, 0) });
+        var sounds = Files("res://assets/audio", ".wav");
+        var broken = sounds.Count(f => GD.Load<AudioStream>(f).GetLength() <= 0);
+        GD.Print($"SHOWROOM {names.Length} models, {pictures.Length} pictures, {fonts.Length} fonts, {sounds.Length} sounds, {broken} without length");
         if (OS.GetCmdlineUserArgs().Contains("sounds"))
             PlayAll(sounds);
     }
+
+    private static string[] Files(string folder, params string[] endings) =>
+        ResourceLoader.ListDirectory(folder).Where(f => endings.Any(f.EndsWith)).Select(f => folder + "/" + f).ToArray();
+
+    private void Caption(string text, Vector3 at) => AddChild(new Label3D { Text = text, Position = at, PixelSize = 0.014f, FontSize = 56 });
 
     private async void PlayAll(string[] sounds)
     {
         var player = new AudioStreamPlayer();
         AddChild(player);
-        foreach (var name in sounds.Where(s => s != "room.wav"))
+        foreach (var name in sounds.Where(s => !s.EndsWith("/room.wav")))
         {
             GD.Print(name);
-            player.Stream = GD.Load<AudioStream>("res://assets/audio/" + name);
+            player.Stream = GD.Load<AudioStream>(name);
             player.Play();
             await ToSignal(player, AudioStreamPlayer.SignalName.Finished);
         }

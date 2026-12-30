@@ -10,7 +10,7 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 | `game/` | Everything that needs Godot. `game/dev` tools, `game/showroom` the test room |
 | `assets/` | `models` (painted GLBs with glow), `audio`, `textures`, `ui` (the user's drawings), `fonts` (all under the Open Font License, texts beside them) |
 | `tools/` | `check.sh`, `shoot.sh`, and `art/`, which makes the models, textures and sounds |
-| `docs/reference/` | What the Roblox version looks like and does: pictures, sizes, feature list |
+| `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `world/` (every part of every place) |
 
 ## 2. Commands (from WSL, in the project folder)
 - `bash tools/check.sh`: build without warnings, tests, import, a start without errors. No commit without it.
@@ -34,8 +34,24 @@ Everything that is not the same, on purpose or not yet.
 
 The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
 
+### Odd behaviour in Roblox, for the user to decide
+Copied as it is until the user says otherwise. All are marked `(odd: ...)` in `docs/reference/features.md` with file and line.
+- Rooted, trapped or pinned enemies still bite and shoot; only hooked ones stop.
+- Enemy bolts fly through walls and cover.
+- Enemies choose their target by flat distance, so height does not count.
+- Great Net holds enemies at any height, but its card says "Web the floor".
+- The `V` list stays open over the card choice, death and end screens.
+- Keys 1-3 still switch ammo while a menu is open.
+- An ability on cooldown gives no sound or text, against our own rule "a press always answers".
+- Reduced motion does not cover recoil, view bob, lean and the landing dip.
+- Only the whole-screen hurt flash is limited to three a second, not the edge and side flashes.
+- The adaptation list and the lab menu have no gamepad button.
+- The death card first says "RESPAWNING IN", then "RECOVERY IN".
+
 ## 5. Lessons
 ### Godot
+- **The worlds are data.** Roblox builds each arena from fixed random seeds, so it is always the same. `docs/reference/world/*.jsonl` holds every part of the three organs, the lobby and the lab as they stood in the running game (`tools/roblox/export_world.luau`): place as x, y, z and a rotation vector, `p` the parent, `on` the part it is welded to. Load these instead of porting the generators.
+- **Glow maps carry the colour of the part.** Roblox multiplies glow with the colour, Godot adds it as light, and a white mask burns out.
 - **Godot 4.8 needs `net10.0`.** `net8.0` fails when the packages are restored.
 - **A class must have the same name as its file,** or Godot does not find the script.
 - **WSL can have an old Windows PATH.** The editor then says ".NET Sdk not found". `tools/env.sh` adds the folder.

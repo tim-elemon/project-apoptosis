@@ -4,6 +4,7 @@ Those GLBs came from the smooth sculpts (no facets), which the user prefers in t
 """
 import io, json, struct, sys
 from pathlib import Path
+import numpy as np
 from PIL import Image
 
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
@@ -24,9 +25,14 @@ for path in sorted(src.glob("lobby_*.glb")):
         glow = src / f"{path.stem}_{mesh['name']}_glow.png"
         mat = doc["materials"][mesh["primitives"][0]["material"]]
         if glow.exists():
-            data.append(glow.read_bytes())
+            # Godot adds the glow as light, so it needs the colour of the part.
+            colour = np.asarray(Image.open(src / f"{path.stem}_{mesh['name']}_colour.png").convert("RGB")) / 255
+            mask = np.asarray(Image.open(glow).convert("L").resize(colour.shape[1::-1])) / 255
+            b = io.BytesIO()
+            Image.fromarray((colour * mask[..., None] ** (1 / 2.2) * 255 + 0.5).astype(np.uint8)).save(b, "JPEG", quality=90)
+            data.append(b.getvalue())
             doc["bufferViews"].append(dict(buffer=0))
-            doc["images"].append(dict(bufferView=len(data) - 1, mimeType="image/png"))
+            doc["images"].append(dict(bufferView=len(data) - 1, mimeType="image/jpeg"))
             doc["textures"].append(dict(sampler=0, source=len(doc["images"]) - 1))
             mat["emissiveTexture"], mat["emissiveFactor"] = dict(index=len(doc["textures"]) - 1), [1, 1, 1]
     for v, d in zip(doc["bufferViews"], data):

@@ -7,7 +7,7 @@ background_mode = 1
 background_color = Color(0.08, 0.09, 0.1, 1)
 ambient_light_source = 2
 ambient_light_color = Color(1, 1, 1, 1)
-ambient_light_energy = 0.7
+ambient_light_energy = 0.5
 tonemap_mode = 3
 glow_enabled = true
 
@@ -19,8 +19,9 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-50, 30, 0)
+light_energy = 0.6
 
 [node name="Camera" type="Camera3D" parent="."]
-position = Vector3(0, 32, 34)
-rotation_degrees = Vector3(-38, 0, 0)
-fov = 60.0
+position = Vector3(0, 2, 40)
+projection = 1
+size = 56.0

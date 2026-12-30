@@ -1,0 +1,155 @@
+Size, place (from the model's pivot), colour, glow strength and tints of every model in the Roblox place.
+
+StaphModel size 3.92,3.79,3.39 pivotoff 0.00,0.00,0.00
+  cluster 3.92,3.79,3.39 at 0.00,0.00,0.00 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+AmmoGlobModel size 0.98,0.94,0.94 pivotoff 0.00,0.00,-0.00
+  glob 0.98,0.94,0.94 at 0.00,0.00,0.00 col f26b3f Neon
+VillusModel size 0.60,1.00,0.57 pivotoff 0.00,0.50,0.00
+  villus 0.60,1.00,0.57 at 0.00,0.50,0.00 col a3a2a5 Plastic
+NeutrophilSmgModel size 0.93,1.52,1.75 pivotoff -0.00,-0.21,0.00
+  muscle 0.43,0.43,0.82 at 0.00,-0.08,0.40 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.27,0.81,0.45 at 0.00,-0.57,-0.61 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  receiver 0.93,0.92,1.75 at 0.00,0.09,0.00 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  chamber 0.58,0.34,0.50 at -0.00,0.21,-0.05 col f2b45a Plastic em 1.399999976158142 tint ffffff etint ffffff
+KlebsiellaModel size 3.18,3.51,5.16 pivotoff 0.00,0.00,0.00
+  capsule 3.18,3.51,5.16 at 0.00,0.00,0.00 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+EntamoebaModel size 6.73,3.95,5.89 pivotoff 0.02,0.11,-0.53
+  body 6.73,3.95,5.89 at 0.02,0.11,-0.53 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+MacrophageMortarModel size 0.87,1.39,2.24 pivotoff 0.00,-0.05,0.16
+  receiver 0.87,0.79,1.70 at 0.00,0.15,-0.11 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  nozzle 0.82,0.79,0.62 at -0.00,0.08,0.97 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  muscle 0.81,0.81,1.50 at -0.00,0.08,-0.02 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.26,0.69,0.44 at 0.00,-0.40,-0.41 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  chamber 0.41,0.36,0.99 at -0.00,0.46,-0.00 col a3a2a5 Plastic em 1.399999976158142 tint ffffff etint ffffff
+TuberculosisModel size 2.15,2.00,7.80 pivotoff 0.00,0.00,0.00
+  body 2.15,2.00,7.80 at 0.00,0.00,0.00 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+NktDoubleModel size 1.05,1.14,1.87 pivotoff 0.00,0.33,0.24
+  receiver 0.83,0.56,1.80 at -0.00,0.55,0.21 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.22,0.69,0.48 at -0.00,0.11,-0.28 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  chamber 0.62,0.24,0.40 at 0.01,0.79,0.17 col a3a2a5 Plastic em 1.399999976158142 tint ffffff etint ffffff
+  bone 1.05,0.55,1.84 at -0.00,0.62,0.26 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+MacrophageGunModel size 0.75,1.30,2.42 pivotoff 0.00,-0.18,0.15
+  receiver 0.75,0.75,1.75 at 0.00,0.08,-0.18 col ffffff Plastic
+  nozzle 0.57,0.56,0.54 at 0.00,0.03,1.09 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  chamber 0.48,0.31,0.51 at -0.00,0.32,0.01 col a3a2a5 Plastic em 2 tint ffffff etint ffffff
+  muscle 0.59,0.60,1.77 at 0.00,0.03,0.01 col ffffff Plastic
+  grip 0.28,0.78,0.48 at 0.00,-0.44,-0.49 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+EColiModel size 2.50,2.56,9.19 pivotoff 0.00,0.00,-2.21
+  flagellum 0.94,0.89,5.04 at -0.02,0.01,-4.28 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  body 2.50,2.56,4.77 at 0.00,0.00,0.00 col a3a2a5 SmoothPlastic
+StrepModel size 1.93,2.00,5.02 pivotoff 0.00,0.00,0.00
+  body 1.94,2.00,5.02 at 0.00,0.00,0.00 col a3a2a5 SmoothPlastic
+Folder Lobby 17
+SalmonellaModel size 2.66,2.79,7.67 pivotoff 0.00,0.00,-1.60
+  tail_r 0.75,0.75,3.64 at -0.35,0.03,-3.62 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  tail_l 0.75,0.75,3.63 at 0.34,-0.04,-3.61 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  body 2.66,2.79,4.47 at 0.00,0.00,0.00 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+BCellRepeaterModel size 0.39,0.97,2.19 pivotoff 0.00,0.37,0.20
+  receiver 0.39,0.85,2.19 at -0.00,0.40,0.20 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  muscle 0.35,0.20,1.23 at 0.00,0.54,0.20 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.21,0.66,0.40 at 0.00,0.21,-0.33 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  chamber 0.30,0.20,0.48 at 0.00,0.75,0.03 col a3a2a5 Plastic em 1.399999976158142 tint ffffff etint ffffff
+BCellSniperModel size 0.53,1.06,2.76 pivotoff 0.00,0.39,0.27
+  scope_lens 0.13,0.12,0.04 at 0.00,0.83,0.57 col a3a2a5 Plastic em 0.8400000333786011 tint ffffff etint ffffff
+  muscle 0.23,0.14,1.37 at -0.00,0.38,0.12 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.19,0.60,0.37 at -0.00,0.16,-0.44 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  receiver 0.53,0.73,2.76 at 0.00,0.56,0.27 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  chamber 0.31,0.19,0.35 at -0.00,0.56,0.09 col f2b45a Plastic em 1.399999976158142 tint ffffff etint ffffff
+NeutrophilSprayModel size 1.02,1.30,1.72 pivotoff 0.00,-0.20,-0.00
+  receiver 0.83,0.69,1.13 at 0.00,0.11,-0.29 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  muscle 0.87,0.26,0.91 at -0.00,-0.02,0.40 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.26,0.75,0.42 at 0.00,-0.47,-0.60 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  chamber 1.02,0.37,0.70 at 0.00,-0.07,-0.35 col a3a2a5 Plastic em 1.399999976158142 tint ffffff etint ffffff
+NktShotgunModel size 0.76,1.09,2.16 pivotoff -0.00,0.34,0.29
+  receiver 0.62,0.49,2.02 at -0.00,0.54,0.21 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  grip 0.24,0.69,0.42 at 0.00,0.14,-0.42 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  chamber 0.47,0.25,0.32 at 0.00,0.76,0.06 col f2b45a Plastic em 1.399999976158142 tint ffffff etint ffffff
+  bone 0.76,0.57,2.13 at 0.00,0.57,0.30 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+FxProps size 2.23,500.79,2.91 pivotoff -0.00,-249.86,0.00
+  shred 0.91,0.35,1.00 at -0.00,-0.05,-0.21 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  nucleoid 1.03,1.08,0.57 at -0.05,-0.01,-0.21 col a3a2a5 Plastic em 1.100000023841858 tint ffffff etint ffffff
+  claw 0.85,0.85,1.16 at 0.00,0.00,0.00 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  chunk 0.91,0.55,0.79 at -0.04,0.02,-0.22 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  antibody 2.23,0.51,2.91 at 0.00,-500.00,0.00 col a3a2a5 SmoothPlastic
+InfluenzaModel size 3.87,3.90,3.28 pivotoff -0.03,0.00,-0.32
+  body 2.40,2.40,2.19 at 0.00,0.00,-0.10 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  spikes 3.87,3.90,3.28 at -0.03,0.00,-0.32 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+TrypanosomaModel size 2.46,2.66,9.26 pivotoff -0.07,0.17,-1.47
+  tail 1.13,0.83,3.55 at -0.46,0.06,-4.32 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  fin 2.02,1.21,4.74 at 0.01,0.90,-0.44 col a3a2a5 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  body 2.46,2.32,6.43 at -0.07,0.00,-0.05 col a3a2a5 SmoothPlastic
+CandidaModel size 5.00,3.93,6.75 pivotoff 0.30,0.32,-1.41
+  buds 5.00,3.93,3.27 at 0.30,0.32,-0.61 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  tail 1.31,1.29,3.43 at -0.06,-0.10,-3.07 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  body 2.76,2.75,3.73 at 0.00,-0.01,0.10 col a3a2a5 SmoothPlastic
+AspergillusModel size 3.97,3.98,5.91 pivotoff 0.08,-0.02,-1.00
+  tail 0.97,0.96,3.73 at 0.02,-0.01,-2.09 col a3a2a5 Plastic em 1 tint ffffff etint ffffff
+  body 2.49,2.49,2.29 at 0.00,0.00,0.19 col a3a2a5 SmoothPlastic
+  spores 3.97,3.98,3.37 at 0.08,-0.02,0.27 col a3a2a5 SmoothPlastic
+Lab size 81.01,48.98,116.83 pivotoff 1.50,14.38,-6.33
+  tool_tip 7.20,1.82,11.63 at 21.05,0.36,14.87 col ffffff SmoothPlastic
+  rack_body 20.00,9.55,6.00 at 32.00,3.73,-33.00 col ffffff SmoothPlastic
+  head_whites 10.43,4.30,4.23 at 0.00,21.10,-28.90 col ffffff SmoothPlastic
+  scope_brass 4.90,20.53,9.67 at 0.00,28.57,-2.38 col ffffff SmoothPlastic
+  paper_book 30.00,2.40,36.17 at -24.00,0.20,34.00 col ffffff SmoothPlastic
+  head_skin 17.66,18.76,16.53 at 0.00,20.50,-35.50 col ffffff SmoothPlastic
+  head_mask 16.82,12.54,12.21 at 0.00,14.97,-32.04 col ffffff SmoothPlastic
+  head_goggles 17.73,6.74,12.31 at 0.00,21.10,-32.39 col ffffff SmoothPlastic
+  glass_tubes 17.40,15.00,2.85 at 32.00,7.00,-33.00 col ffffff SmoothPlastic
+  glass_flask 15.60,20.60,15.60 at 31.00,9.30,-12.00 col ffffff SmoothPlastic
+  giant_neck 8.60,11.55,11.13 at 0.01,14.50,-44.00 col ffffff SmoothPlastic
+  tool_pencil 13.59,1.60,18.95 at -20.49,2.20,32.88 col ffffff SmoothPlastic
+  light_beam 27.00,17.50,27.00 at 0.00,8.80,0.00 col ffffff SmoothPlastic
+  foldA_2 3.15,4.50,3.60 at -6.00,1.95,3.10 col ffffff SmoothPlastic
+  light_lens 2.90,0.30,2.90 at 0.00,17.70,0.00 col ffffff SmoothPlastic
+  foldA_2 4.05,4.50,2.44 at 3.60,1.95,-4.40 col ffffff SmoothPlastic
+  eye_right 2.10,2.00,0.50 at 3.10,21.10,-26.80 col ffffff SmoothPlastic
+  eye_left 2.10,2.00,0.50 at -3.10,21.10,-26.80 col ffffff SmoothPlastic
+  foldA_1 3.15,3.10,3.60 at -4.40,1.25,1.90 col ffffff SmoothPlastic
+  glass_lens 11.48,5.20,1.40 at 0.00,21.10,-26.70 col ffffff SmoothPlastic
+  colonyD_1 3.90,2.40,3.90 at 5.60,0.90,-8.60 col ffffff SmoothPlastic
+  foldA_1 4.05,3.10,2.44 at 4.60,1.25,-2.60 col ffffff SmoothPlastic
+  dish_rim 31.50,3.10,31.50 at 0.00,0.95,0.00 col ffffff SmoothPlastic
+  dish_foot 31.20,0.70,31.20 at 0.00,-0.65,0.00 col ffffff SmoothPlastic
+  foldA_1 1.18,3.10,4.41 at -2.64,1.25,-8.60 col ffffff SmoothPlastic
+  scope_dark 41.23,33.57,18.17 at -15.39,22.08,-3.71 col ffffff SmoothPlastic
+  head_brows 10.19,1.35,1.76 at 0.00,24.50,-27.60 col ffffff SmoothPlastic
+  colonyD_2 2.36,1.20,2.37 at 2.82,0.30,-10.40 col ffffff SmoothPlastic
+  colonyC_2 2.17,1.60,2.17 at -9.41,0.50,5.19 col ffffff SmoothPlastic
+  scope_body 40.70,35.38,21.48 at -15.75,15.18,-6.26 col ffffff SmoothPlastic
+  giant_gloves 44.99,3.65,12.32 at 0.01,1.37,-18.78 col ffffff SmoothPlastic
+  colonyC_1 5.13,1.00,5.14 at -6.37,0.20,7.22 col ffffff SmoothPlastic
+  giant_coat 55.30,28.67,42.75 at 0.05,4.22,-43.37 col ffffff SmoothPlastic
+  giant_trim 45.30,19.80,22.01 at 0.00,8.31,-34.60 col ffffff SmoothPlastic
+  colonyA_1 4.16,1.40,4.13 at 8.21,0.40,3.57 col ffffff SmoothPlastic
+  fluid_flask 14.20,7.40,14.20 at 31.00,3.40,-12.00 col ffffff SmoothPlastic
+  colonyA_3 1.96,2.00,1.98 at 9.58,0.70,-0.20 col ffffff SmoothPlastic
+  tool_pipette 14.04,2.92,23.95 at 29.94,0.60,30.92 col ffffff SmoothPlastic
+  colonyB_2 2.83,1.10,2.88 at -10.65,0.25,-1.40 col ffffff SmoothPlastic
+  colonyB_1 4.54,1.80,4.59 at -8.05,0.60,-4.60 col ffffff SmoothPlastic
+  foldA_2 1.18,4.50,4.41 at -4.54,1.95,-8.90 col ffffff SmoothPlastic
+  head_cap 16.49,7.80,18.00 at 0.01,28.00,-36.50 col ffffff SmoothPlastic
+  fluid_tubes 17.00,11.00,2.47 at 32.00,5.20,-33.00 col ffffff SmoothPlastic
+  colonyA_2 2.57,1.10,2.55 at 5.60,0.25,5.78 col ffffff SmoothPlastic
+LabAlly size 4.24,4.30,4.64 pivotoff -0.06,2.32,0.00
+  ally_plaster 1.43,1.59,1.19 at -1.32,3.00,1.73 col a3a2a5 SmoothPlastic
+  ally_core 2.18,1.80,1.33 at 0.35,3.00,1.56 col a3a2a5 SmoothPlastic
+  ally_body 4.24,4.30,4.63 at -0.06,2.32,0.00 col a3a2a5 SmoothPlastic
+ObjectiveProps size 3.86,3.62,3.98 pivotoff 0.00,0.00,0.00
+  wound_lips 2.17,0.51,1.77 at 0.12,-1.02,-0.04 col a01828 Plastic em 1 tint ffffff etint ffffff
+  wound_blood 1.50,0.25,1.15 at 0.04,-1.05,-0.06 col d00818 Plastic em 0.800000011920929 tint ffffff etint ffffff
+  red_cell 2.00,0.54,1.97 at 0.04,-1.05,-0.06 col ffffff Plastic
+  node_cord 3.86,1.88,3.98 at 0.00,-0.82,0.00 col 7ca088 Plastic em 1 tint ffffff etint ffffff
+  node_body 2.68,2.09,1.81 at 0.07,0.44,0.05 col 68b080 Plastic em 1.2000000476837158 tint ffffff etint ffffff
+  artery_wall 2.70,2.16,2.70 at 0.04,-0.47,-0.06 col ffffff Plastic
+  artery_blood 1.56,0.30,1.52 at 0.04,0.13,-0.06 col ffffff Plastic
+  strand_spine 1.86,3.40,1.86 at 0.04,-0.08,-0.06 col ffffff SmoothPlastic
+  strand_rungs 1.21,2.55,1.20 at 0.04,0.04,-0.06 col ffffff SmoothPlastic
+  base 1.60,1.54,1.60 at 0.04,-0.67,-0.06 col ffffff SmoothPlastic
+  nerve_body 3.09,3.62,3.00 at 0.02,-0.00,-0.06 col ffffff SmoothPlastic
+  nerve_core 1.29,1.11,1.13 at 0.01,0.92,-0.20 col ffd85a Neon
+  plaque 2.50,1.99,2.34 at 0.04,-0.46,-0.07 col ffffff SmoothPlastic
+  pacer_can 1.90,1.58,0.62 at 0.04,0.29,-0.06 col beceda Metal
+  pacer_flesh 3.47,3.15,2.32 at 0.00,0.05,-0.06 col ffffff SmoothPlastic
+TumorModel size 3.50,3.08,3.47 pivotoff -0.00,0.00,0.00
+  body 3.50,3.08,3.47 at 0.00,0.00,0.00 col ffffff Plastic
