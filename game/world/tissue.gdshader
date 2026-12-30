@@ -9,7 +9,7 @@ uniform sampler2D picture_glow : source_color, hint_default_black, repeat_enable
 uniform vec3 glow_color : source_color = vec3(1.0);
 uniform float glow = 0.0;
 uniform float studs = 22.0;
-uniform float relief = 0.28;
+uniform float relief = 0.15;
 uniform float wrap = 1.3; // how far light reaches around a surface; Roblox is this soft
 
 varying vec3 place;
@@ -41,6 +41,7 @@ vec3 bump(vec2 uv) {
 }
 
 void fragment() {
+	float blurred = clamp(0.12 + length(VERTEX) / 170.0, 0.0, 0.85); // Roblox's fine lines fade early
 	vec3 n = normalize(facing);
 	vec3 share = pow(abs(n), vec3(10.0));
 	share /= share.x + share.y + share.z;
@@ -48,7 +49,9 @@ void fragment() {
 	vec2 ux = place.zy + shift;
 	vec2 uy = place.xz + shift;
 	vec2 uz = place.xy + shift;
-	ALBEDO = tint * (texture(picture, ux).rgb * share.x + texture(picture, uy).rgb * share.y + texture(picture, uz).rgb * share.z);
+	vec3 sharp = texture(picture, ux).rgb * share.x + texture(picture, uy).rgb * share.y + texture(picture, uz).rgb * share.z;
+	vec3 smooth_ = textureLod(picture, ux, 5.0).rgb * share.x + textureLod(picture, uy, 5.0).rgb * share.y + textureLod(picture, uz, 5.0).rgb * share.z;
+	ALBEDO = tint * mix(sharp, smooth_, blurred);
 	ROUGHNESS = texture(picture_rough, ux).r * share.x + texture(picture_rough, uy).r * share.y + texture(picture_rough, uz).r * share.z;
 	vec3 bx = bump(ux);
 	vec3 by = bump(uy);

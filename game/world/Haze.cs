@@ -46,7 +46,7 @@ public static class Haze
         var size = new Curve();
         foreach (var s in sizes)
             size.AddPoint(new Vector2(s[0].GetSingle(), s[1].GetSingle() / most));
-        var ramp = new Gradient { Offsets = [.. clear.Select(c => c[0].GetSingle())], Colors = [.. clear.Select(c => Shade(p, 0).Lerp(Shade(p, 1), c[0].GetSingle()).SrgbToLinear() with { A = (1 - c[1].GetSingle()) * MoteLight })] };
+        var ramp = new Gradient { Offsets = [.. clear.Select(c => c[0].GetSingle())], Colors = [.. clear.Select(c => Shade(p, 0).Lerp(Shade(p, 1), c[0].GetSingle()).SrgbToLinear() with { A = (1 - c[1].GetSingle()) * MoteLight * (1 - p.GetProperty("LightInfluence").GetSingle()) })] };
         return new GpuParticles3D
         {
             Position = at,

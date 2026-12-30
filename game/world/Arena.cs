@@ -17,7 +17,7 @@ public partial class Arena : Node3D
     private const float Near = 110;
     private const float OrganLight = 1.8f; // the lamp inside of it shines through
     private const float PedestalLight = 1.5f;
-    private const float NeonLight = 10;
+    private const float NeonLight = 2;
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
@@ -206,7 +206,7 @@ public partial class Arena : Node3D
                 });
         Flesh? HostOf(int id) => flesh.TryGetValue(id, out var f) ? f : parts[id].TryGetProperty("on", out var on) ? HostOf(on.GetInt32()) : null;
 
-        var villus = Villus().GetAabb().Size;
+        var villus = Villus().GetAabb();
         var batches = new Dictionary<(string Shape, string Look), List<Drawn>>();
         foreach (var (id, p) in parts)
         {
@@ -248,9 +248,11 @@ public partial class Arena : Node3D
             // The tissue shader takes alpha as a seed, so that neighbours do not show the same piece of the picture.
             var look = Text(p, "MaterialVariant") is { Length: > 0 } tissue ? tissue : Text(p, "Material") == "Neon" ? "Neon" : "Plain";
             color.A = look is "Neon" or "Plain" ? 1 - clear : id * 0.618f % 1;
+            if (shape == "Villus" && Pictures.ContainsKey(look))
+                (look, color.A) = (look + Flat, 0);
             if (look == "Neon")
             {
-                color = color.Lerp(Colors.White, 0.15f); // Roblox bleaches it a little
+                color = (color.SrgbToLinear() * 1.8f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
                 color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
             }
             if (clear > 0)
@@ -259,7 +261,8 @@ public partial class Arena : Node3D
                 shape = size[(int)size.MaxAxisIndex()] > 12 ? "Ball" : "Bead";
             if (!batches.TryGetValue((shape, look), out var list))
                 batches[(shape, look)] = list = [];
-            list.Add(new Drawn(frame * Transform3D.Identity.Scaled(shape == "Villus" ? size / villus : size), color, HostOf(id)));
+            var fit = shape == "Villus" ? Transform3D.Identity.Translated(-villus.GetCenter()).Scaled(size / villus.Size) : Transform3D.Identity.Scaled(size); // Roblox places a mesh by its middle
+            list.Add(new Drawn(frame * fit, color, HostOf(id)));
         }
         var looks = batches.Keys.Select(k => k.Look).Distinct().ToDictionary(look => look, LookOf);
         foreach (var ((shape, look), list) in batches)
@@ -269,9 +272,9 @@ public partial class Arena : Node3D
     // A channel at its end cannot get brighter on the screen, but the screen blooms around it: neon glows without losing its colour.
     private static Color Shine(Color shown, Color light)
     {
+        var most = Math.Max(shown.R, Math.Max(shown.G, shown.B));
         for (var i = 0; i < 3; i++)
-            if (shown[i] > 0.8f)
-                light[i] *= NeonLight;
+            light[i] *= 1 + (NeonLight - 1) * Mathf.Pow(Mathf.Clamp(shown[i] / most * 2 - 1, 0, 1), 3); // the more a channel has, or orange would glow red
         return light;
     }
 
@@ -352,9 +355,13 @@ public partial class Arena : Node3D
         ["CardiacTissue"] = "cardiac", ["CardiacRib"] = "rib", ["AlveolarMembrane"] = "alveolar", ["HepaticTissue"] = "hepatic",
     };
 
+    // A villus has no place on the picture (no UVs), so Roblox shows its plain colour.
+    private const string Flat = " flat";
+
     private Material LookOf(string look)
     {
-        if (!Pictures.TryGetValue(look, out var picture))
+        var flat = look.EndsWith(Flat);
+        if (!Pictures.TryGetValue(flat ? look[..^Flat.Length] : look, out var picture))
             return new StandardMaterial3D
             {
                 VertexColorUseAsAlbedo = true,
@@ -367,12 +374,12 @@ public partial class Arena : Node3D
         foreach (var map in new[] { "", "_normal", "_rough", "_glow" })
         {
             var path = $"res://assets/textures/{picture}{map}.{(map == "" ? "jpg" : "png")}";
-            if (!ResourceLoader.Exists(path))
+            if (flat || !ResourceLoader.Exists(path))
                 continue;
             using var image = GD.Load<Texture2D>(path); // or .NET still holds it when Godot is already gone
             material.SetShaderParameter("picture" + map, image);
         }
-        if (picture != "rib")
+        if (!flat && picture != "rib")
         {
             _veins = material;
             material.SetShaderParameter("glow_color", SceneGrade.Of(StageId).Glow);
