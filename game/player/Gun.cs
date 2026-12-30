@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Apoptosis.Rules;
 using Godot;
 using F = Apoptosis.Rules.Tuning.Feel;
@@ -10,19 +11,48 @@ namespace Apoptosis;
 public partial class Gun : Node3D
 {
     private static readonly Vector3 Hip = new(0.82f, -0.68f, -1.65f), Aimed = new(0, -0.84f, -1.75f);
-    private static readonly Vector3 Muzzle = new(0, 0.54f, -1.37f); // measured on the model
+    // By class, or by the gun of level 9: its model, and where the shots leave it, measured on the model.
+    private static readonly Dictionary<string, (string Model, Vector3 Muzzle)> Guns = new()
+    {
+        ["Macrophage"] = ("MacrophageGunModel", new(0, 0.03f, -1.35f)),
+        ["Neutrophil"] = ("NeutrophilSmgModel", new(0, -0.08f, -0.87f)),
+        ["BCell"] = ("BCellSniperModel", new(0, 0.52f, -1.66f)),
+        ["NKT"] = ("NktShotgunModel", new(0, 0.54f, -1.37f)),
+        ["macrophage_mortar"] = ("MacrophageMortarModel", new(0, 0.09f, -1.26f)),
+        ["neutrophil_spray"] = ("NeutrophilSprayModel", new(0, -0.01f, -0.86f)),
+        ["bcell_repeater"] = ("BCellRepeaterModel", new(0, 0.61f, -1.29f)),
+        ["nkt_double"] = ("NktDoubleModel", new(0, 0.55f, -1.18f)),
+    };
     private static readonly Color FlashColor = Color.Color8(255, 236, 150);
 
     private readonly StandardMaterial3D _chamber = new() { Roughness = 0.5f, EmissionEnabled = true };
     private OmniLight3D _light = null!;
+    private Node3D? _model;
+    private string _shown = "";
+    private Vector3 _muzzle;
     private double _flash;
     private Spring _kickBack = new(5, 0.55), _kickTurn = new(4.5, 0.4), _swayYaw = new(3.4, 0.55), _swayPitch = new(3.4, 0.55), _driftX = new(2.6, 0.6), _driftY = new(2.6, 0.5);
 
     public override void _Ready()
     {
         TopLevel = true;
-        var model = Models.Load("NktShotgunModel");
+        _light = SceneGrade.Lamp(FlashColor, 0.4f, 14, Vector3.Zero); // 3 in Roblox, which only warms what is close
+        _light.Visible = false;
+        AddChild(_light);
+    }
+
+    /// <summary>What the class shoots with, or the gun it chose at level 9.</summary>
+    public void Take(string gun)
+    {
+        if (gun == _shown)
+            return;
+        _shown = gun;
+        _model?.QueueFree();
+        (var name, _muzzle) = Guns[gun];
+        _light.Position = _muzzle;
+        var model = _model = Models.Load(name);
         AddChild(model);
+        (_chamber.NormalEnabled, _chamber.NormalTexture) = (false, null);
         foreach (var node in model.GetChildren())
         {
             var part = (MeshInstance3D)node;
@@ -39,10 +69,10 @@ public partial class Gun : Node3D
             look.EmissionEnergyMultiplier = 0.7f;
             part.MaterialOverride = look;
         }
-        _light = SceneGrade.Lamp(FlashColor, 0.4f, 14, Muzzle); // 3 in Roblox, which only warms what is close
-        _light.Visible = false;
-        AddChild(_light);
     }
+
+    /// <summary>Looking through its scope, only the scope is seen.</summary>
+    public bool Hidden { set => _model!.Visible = !value; }
 
     /// <summary>Between shots the ammo's colour; it drains and refills with light during a reload.</summary>
     public void Glow(Color ammo, float strength)
@@ -52,12 +82,16 @@ public partial class Gun : Node3D
         _chamber.Emission = c * 0.45f; // more, and the screen would bloom around it, which it does not in Roblox
     }
 
-    public void Kick(AmmoMode mode, double ads)
+    public void Kick(double strength, double ads)
     {
-        _kickBack.Punch(mode.RecoilKick * F.GunKick);
-        _kickTurn.Punch(mode.RecoilKick * 0.45 * F.GunKick * (1 - ads * 0.5));
+        _kickBack.Punch(strength * F.GunKick);
+        _kickTurn.Punch(strength * 0.45 * F.GunKick * (1 - ads * 0.5));
+    }
+
+    public void Flash(AmmoMode mode)
+    {
         _flash = 0.045;
-        Fx.Spark(this, Muzzle, Match.ColorOf(mode).Lerp(Colors.White, 0.35f), 1.1f, 0.06f);
+        Fx.Spark(this, _muzzle, Match.ColorOf(mode).Lerp(Colors.White, 0.35f), 1.1f, 0.06f);
     }
 
     public void Jolt(double strength) => _kickBack.Punch(0.3 * strength);
@@ -125,18 +159,27 @@ public partial class Gun : Node3D
     public static float GlowAt(double t) => (float)(t < 0.28 ? 0.25 + (1 - t / 0.28) * 0.45 : t < 0.72 ? 0.25 + (t - 0.28) / 0.44 * 0.95 : 1 + Math.Sin((t - 0.72) / 0.28 * Math.PI) * 0.45);
 
     /// <summary>My own shot, drawn at once. Where the pellets really land is up to the host.</summary>
-    public void Trace(Match match, AmmoMode mode, Transform3D eyes)
+    public void Trace(Match match, Fighter me, Transform3D eyes)
     {
-        var color = Match.ColorOf(mode);
+        var (mode, color) = (me.Mode, Match.ColorOf(me.Mode));
         var pellets = mode.Pellets ?? 1;
-        var from = GlobalTransform * Muzzle;
+        var from = GlobalTransform * _muzzle;
+        if (mode.Cone is { } cone)
+            Fx.Spray(from, -eyes.Basis.Z, (float)mode.Range, (float)cone, color);
+        // The glob and Cytokine Echo's beam come from the host.
+        if (mode.Cone != null || mode.Lob != null || mode.Id == "Cytokine" && match.ChipStates.TryGetValue("cytokine_echo", out var echo) && echo.Have == echo.Need - 1)
+            return;
+        var spreads = pellets > 1 ? (mode.SpreadRad ?? 0.09) * (me.Perks.Contains("tight_choke") && match.Now < me.ChokeUntil ? Tuning.Perks.ChokeSpread : 1) : 0;
+        if (pellets > 1)
+            pellets += me.ExtraPellets;
+        var banks = me.Perks.Contains("bank_shot");
         for (var i = 0; i < pellets; i++)
         {
-            var spread = pellets > 1 ? (float)(mode.SpreadRad ?? 0.09) : 0;
+            var spread = (float)spreads;
             var way = eyes.Basis * Turned((GD.Randf() * 2 - 1) * spread, (GD.Randf() * 2 - 1) * spread, 0) * Vector3.Forward * (float)mode.Range;
             var hit = match.Cast(eyes.Origin, way, true);
             var to = hit?.At ?? eyes.Origin + way;
-            Fx.Tracer(from, to, color, pellets > 1 ? 0.05f : 0.07f);
+            Fx.Tracer(from, to, color, pellets > 1 ? 0.05f : banks ? (float)Tuning.Perks.BankWidth : 0.07f, banks ? (float)Tuning.Perks.BankLinger : 0.11f);
             if (hit != null)
                 Fx.Splats(to, color, pellets > 1 ? 1 : 3, 0.7f, 14);
         }

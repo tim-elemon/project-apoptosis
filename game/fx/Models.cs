@@ -11,6 +11,14 @@ public static class Models
     private static readonly Dictionary<string, (string File, float Factor, Vector3 Move)> Files = new()
     {
         ["NktShotgunModel"] = ("nkt_shotgun", 1.65f, new(0, -0.01f, -0.05f)),
+        ["NktDoubleModel"] = ("nkt_double", 1.658f, new(0, -0.007f, -0.2f)),
+        ["MacrophageGunModel"] = ("macrophage_gun", 1.829f, new(0, -0.59f, 0.03f)),
+        ["MacrophageMortarModel"] = ("macrophage_mortar", 1.704f, new(0, -0.483f, -0.01f)),
+        ["NeutrophilSmgModel"] = ("neutrophil_smg", 2.039f, new(0, -0.692f, 0.206f)),
+        ["NeutrophilSprayModel"] = ("neutrophil_spray", 1.897f, new(0, -0.581f, 0.215f)),
+        ["BCellSniperModel"] = ("bcell_sniper", 1.454f, new(0, 0.03f, 0.03f)),
+        ["BCellRepeaterModel"] = ("bcell_repeater", 1.603f, new(0, 0.069f, -0.122f)),
+        ["antibody"] = ("antibody", 1, Vector3.Zero),
         ["StaphModel"] = ("staph", 3.17f, new(-0.04f, -1.82f, -0.25f)),
         ["StrepModel"] = ("streptococcus", 2.34f, new(-0.03f, -1.32f, -0.46f)),
         ["SalmonellaModel"] = ("salmonella", 2.625f, new(0, -1.45f, 0)),

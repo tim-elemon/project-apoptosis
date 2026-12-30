@@ -68,7 +68,7 @@ public partial class FightTest : Node3D
         Check(!_player.Body.Reeling, "dying ends a flight along the hook");
         Check(me.Hp == 0 && me.RespawnAt > _match.Now, "a player dies");
         waited = await Until(() => me.Hp > 0, 30);
-        Check(me.Hp == Fighter.MaxHp && me.Body.GlobalPosition.DistanceTo(_arena.SpawnPos) < 20, $"and is back at the start after {waited:0.0} s");
+        Check(me.Hp == Fighter.FullHp && me.Body.GlobalPosition.DistanceTo(_arena.SpawnPos) < 20, $"and is back at the start after {waited:0.0} s");
 
         await Clear(0);
         Check(_match.Board is { Phase: Phase.Victory, Wave: 2 }, $"both waves cleared: {_match.Board.Phase} in wave {_match.Board.Wave}");
@@ -102,6 +102,7 @@ public partial class FightTest : Node3D
         AddChild(Hooks.Create(_match, _player));
         var landed = "";
         _match.Landed += how => landed = how;
+        _match.Begin();
         _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
         _arena.Still = true; // or the lane chosen now is another one later
         await Steps(1);
@@ -133,7 +134,7 @@ public partial class FightTest : Node3D
         for (var i = 0; i < 20 && foe.Hp > 0; i++)
         {
             await Until(() => me.ReloadUntil == 0, 3);
-            await Steps(me.FireCooldown);
+            await Steps(me.FireCooldown(_match.Now));
             _match.Fire(me.Face, foe.Middle - me.Face);
         }
         Check(foe.Hp == 0 && landed.EndsWith("kill") && _match.Enemies.Count == 0, $"shot dead, {landed}");
@@ -181,7 +182,7 @@ public partial class FightTest : Node3D
             while (_match.Enemies.Count > 0)
                 _match.ReachOrgan(_match.Enemies[^1], 0);
             _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
-            me.Hp = Fighter.MaxHp;
+            me.Hp = Fighter.FullHp;
             me.AbilityReadyAt = 0;
             await Steps(0.3);
             var one = _match.Spawn(id, me.Body.GlobalPosition + off);
@@ -190,8 +191,8 @@ public partial class FightTest : Node3D
         }
 
         var foe = await Come("EColi", new Vector3(0, 20, 35));
-        await Until(() => me.Hp < Fighter.MaxHp, 6);
-        Check(me.Hp < Fighter.MaxHp && foe.At.DistanceTo(me.Body.GlobalPosition) > 25, $"E. coli hits from {foe.At.DistanceTo(me.Body.GlobalPosition):0} studs away for {Fighter.MaxHp - me.Hp:0.0}");
+        await Until(() => me.Hp < Fighter.FullHp, 6);
+        Check(me.Hp < Fighter.FullHp && foe.At.DistanceTo(me.Body.GlobalPosition) > 25, $"E. coli hits from {foe.At.DistanceTo(me.Body.GlobalPosition):0} studs away for {Fighter.FullHp - me.Hp:0.0}");
 
         foe = await Come("Klebsiella", new Vector3(0, 20, -78));
         var rest = foe.Def.RangedRange * 0.65;
@@ -214,21 +215,21 @@ public partial class FightTest : Node3D
 
         foe = await Come("Aspergillus", new Vector3(0, 11, 0));
         var other = _match.Spawn("Staphylococcus", foe.At + Vector3.Up * 12);
-        var waited = await Until(() => me.Hp < Fighter.MaxHp, 3);
-        Check(waited is > 0.5 and < 1.2 && other.Hp == other.MaxHp && !_match.Enemies.Contains(foe), $"Aspergillus bursts after {waited:0.00} s: {Fighter.MaxHp - me.Hp:0} harm to me, none to its neighbour");
+        var waited = await Until(() => me.Hp < Fighter.FullHp, 3);
+        Check(waited is > 0.5 and < 1.2 && other.Hp == other.MaxHp && !_match.Enemies.Contains(foe), $"Aspergillus bursts after {waited:0.00} s: {Fighter.FullHp - me.Hp:0} harm to me, none to its neighbour");
 
         foe = await Come("Aspergillus", new Vector3(0, 30, 0));
         other = _match.Spawn("Staphylococcus", foe.At + Vector3.Up * 12);
         await Steps(0.02);
         foe.Hp = 1;
         await Until(() => me.ReloadUntil == 0, 3);
-        await Steps(me.FireCooldown);
+        await Steps(me.FireCooldown(_match.Now));
         _match.Fire(me.Face, foe.Middle - me.Face);
-        Check(foe.Hp == 0 && other.Hp <= other.MaxHp - Tuning.Enemies.BurstHarm && me.Hp == Fighter.MaxHp, $"shot in time it hurts its neighbour for {other.MaxHp - other.Hp:0}, not me");
+        Check(foe.Hp == 0 && other.Hp <= other.MaxHp - Tuning.Enemies.BurstHarm && me.Hp == Fighter.FullHp, $"shot in time it hurts its neighbour for {other.MaxHp - other.Hp:0}, not me");
 
         foe = await Come("Candida", new Vector3(0, 14, 0));
         foe.Hp = 1;
-        await Steps(me.FireCooldown);
+        await Steps(me.FireCooldown(_match.Now));
         _match.Fire(me.Face, foe.Middle - me.Face);
         Check(_match.Enemies.Count(e => e.Def.Id == "CandidaBud") == 2, "a dead Candida leaves two buds");
         foe = await Come("Candida", new Vector3(0, 14, 0));

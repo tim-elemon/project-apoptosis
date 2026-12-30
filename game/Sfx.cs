@@ -26,6 +26,9 @@ public static class Sfx
             player.Play();
     }
 
+    /// <summary>One of the sounds for pickups, buffs and ultimates.</summary>
+    public static void Cue(string name, double volume, double speed = 1) => Play("cue_" + name, volume * Tuning.Sound.Cards, speed);
+
     private static AudioStreamPlayer[] Load(string name)
     {
         if (AudioServer.GetBusIndex("Outside") < 0)

@@ -36,7 +36,7 @@ public partial class Hooks : Node3D
 
     private bool Mine(Fighter f) => f == _match.Me;
 
-    private Vector3 Hand(Fighter f) => Mine(f)
+    public Vector3 Hand(Fighter f) => Mine(f)
         ? _player.Eyes.GlobalTransform * new Vector3(0.78f, -0.55f, -2.6f)
         : f.Body.GlobalPosition + f.Look.Cross(Vector3.Up) + f.Look * 2 + Vector3.Up * 0.6f;
 

@@ -21,7 +21,7 @@ public partial class Border : Control
     private readonly AtlasTexture _sway = new() { Region = new Rect2(0, 0, 128, 100) };
     private readonly Texture2D[] _cells = Array.ConvertAll(Cells, c => GD.Load<Texture2D>($"res://assets/ui/cell{c.Name}.png"));
     private TextureRect _iris = null!, _cell = null!;
-    private Control _drawing = null!;
+    private Control _drawing = null!, _disc = null!;
     private Color _color = Colors.White;
     private double _hurt, _beat, _nextGaze, _now;
     private Vector2 _gaze;
@@ -42,6 +42,8 @@ public partial class Border : Control
         _iris = Ui.Picture(_drawing, new Rect2(Eye, 34, 34), new AtlasTexture { Atlas = parts, Region = new Rect2(0, 416, 34, 34) });
         var size = 0.165f * Canvas.Y;
         _cell = Ui.Picture(_flesh, new Rect2(1706 - size / 2, 133 - size / 2, size, size), _cells[0]);
+        var disc = 0.082f * Canvas.Y;
+        _flesh.AddChild(_disc = new UltimateDisc { Match = Match, Position = new Vector2(121, 916) - Vector2.One * disc / 2, Size = Vector2.One * disc, PivotOffset = Vector2.One * disc / 2 });
         Match.Bitten += (_, _) => _hurt = 1;
     }
 
@@ -78,14 +80,16 @@ public partial class Border : Control
         }
         _iris.Position = _iris.Position.Lerp(Eye + _gaze, Math.Min(1, dt * 16));
 
+        // The windows keep both round however wide the screen is.
+        var round = Size.Y / Canvas.Y / (Size.X / Canvas.X) * scale.Y / scale.X;
+        _disc.Scale = new Vector2(round, 1);
         _cell.Visible = me is { Hp: > 0 } && !Match.Over;
         if (me == null)
             return;
-        var health = (float)(me.Hp / Fighter.MaxHp);
+        var health = (float)(me.Share);
         _cell.Texture = _cells[Array.FindIndex(Cells, c => health >= c.Above && (c.Above != 0 || health > 0) && (c.Above is 0.999 or 0 or -1 || health > c.Above))];
         var pulse = health <= 0.25f ? 1 + Mathf.Sin((float)_now * 10) * 0.08f : 1;
-        // The window keeps the cell round however wide the screen is. The worse it feels, the more it writhes.
-        var round = Size.Y / Canvas.Y / (Size.X / Canvas.X) * scale.Y / scale.X;
+        // The worse it feels, the more it writhes.
         Ui.Squirm(_cell, 0.96f * pulse * round, pulse, 1, 1 + (1 - health) * 1.2f);
     }
 }

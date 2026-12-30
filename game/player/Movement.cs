@@ -24,12 +24,14 @@ public partial class Movement : CharacterBody3D
     public enum Event { Jump, Land, Slide, WallJump, Dash, Hooked }
 
     /// <summary>What the player wants in this step. Wish is flat.</summary>
-    public readonly record struct Wish(Vector3 Direction, Vector3 Look, bool Jump, bool Slide);
+    public readonly record struct Wish(Vector3 Direction, Vector3 Look, bool Jump, bool Slide, bool Hook = false);
 
     private readonly record struct Hit(Vector3 Normal, float Distance, Vector3 Velocity);
 
     public bool Aiming { get; set; }
     public double SpeedMult { get; set; } = 1;
+    public double FallLimit { get; set; } = double.PositiveInfinity; // slowest of this and gravity
+    public bool CanSwing { get; set; } // while the hook's key is held
     public event Action<Event, float>? Happened; // the strength of a landing is its fall speed
 
     public bool Grounded { get; private set; }
@@ -38,6 +40,7 @@ public partial class Movement : CharacterBody3D
     public int WallSide { get; private set; } // -1 wall on the left, 1 on the right, 0 none
     public double Dashes { get; private set; } = M.Dashes;
     public bool Reeling { get; private set; }
+    public bool Swinging => Reeling && _rope != null;
 
     private double _now;
     private Vector3 _body; // the velocity physics left us with
@@ -52,7 +55,9 @@ public partial class Movement : CharacterBody3D
     private Vector3? _launch;
     private Node3D? _reelPiece; // the flesh the hook bit into, or null for a place that keeps still
     private Vector3 _reelTo, _reelFrom; // where to, seen from that piece
-    private double _reelStuck;
+    private double _reelStuck, _reelSpeed;
+    private float? _rope; // its length while swinging
+    private bool _hookHeld;
     private double _heldUp; // seconds spent not falling although nothing walkable is below
     private readonly PhysicsShapeQueryParameters3D _probe = new() { Shape = new SphereShape3D { Radius = BodyRadius }, CollisionMask = 1 };
     private readonly PhysicsRayQueryParameters3D _ray = new() { CollisionMask = 1 };
@@ -82,9 +87,19 @@ public partial class Movement : CharacterBody3D
     /// <summary>Throws the player. The only way to do it from outside.</summary>
     public void Launch(Vector3 velocity) => _launch = velocity;
 
-    /// <summary>Flies all the way to a place on a piece of flesh, at the hook's speed.</summary>
-    public void Reel(Node3D? piece, Vector3 to)
+    /// <summary>Gives a dash back. False if none was missing.</summary>
+    public bool Refund()
     {
+        var missing = Dashes < M.Dashes;
+        Dashes = Math.Min(M.Dashes, Dashes + 1);
+        return missing;
+    }
+
+    /// <summary>Flies all the way to a place on a piece of flesh, at the hook's speed unless told otherwise.</summary>
+    public void Reel(Node3D? piece, Vector3 to, float? speed = null)
+    {
+        _reelSpeed = speed ?? M.HookSpeed;
+        _rope = CanSwing && speed == null && _hookHeld ? to.DistanceTo(GlobalPosition) : null;
         (_reelPiece, _reelTo) = (piece, piece?.ToLocal(to) ?? to);
         _reelStuck = 0;
         _reelFrom = GlobalPosition - Speed / 60;
@@ -95,9 +110,19 @@ public partial class Movement : CharacterBody3D
     private bool ReelStep(float dt, bool letGo)
     {
         var to = (_reelPiece?.ToGlobal(_reelTo) ?? _reelTo) - GlobalPosition;
+        if (_rope is { } rope)
+        {
+            if (letGo || !_hookHeld)
+            {
+                _launch = Speed + Vector3.Up * (letGo ? (float)M.JumpSpeed * 0.5f : 0);
+                return false;
+            }
+            Swing(to, rope, dt);
+            return true;
+        }
         var moved = GlobalPosition.DistanceTo(_reelFrom);
         _reelFrom = GlobalPosition;
-        _reelStuck = moved < M.HookSpeed * dt * 0.25 ? _reelStuck + dt : 0;
+        _reelStuck = moved < _reelSpeed * dt * 0.25 ? _reelStuck + dt : 0;
         var way = to.Length() > 0.1f ? to.Normalized() : Vector3.Zero;
         if (letGo) // jumping off the rope keeps the speed
         {
@@ -110,7 +135,7 @@ public partial class Movement : CharacterBody3D
             Happened?.Invoke(Event.Hooked, 1);
             return false;
         }
-        Speed = way * (float)Math.Min(M.HookSpeed, to.Length() / dt);
+        Speed = way * (float)Math.Min(_reelSpeed, to.Length() / dt);
         Grounded = Sliding = false;
         Dashes = M.Dashes;
         _wallJumps = 0;
@@ -118,6 +143,32 @@ public partial class Movement : CharacterBody3D
         Glide(Speed * dt);
         return true;
     }
+
+    // Hanging from the anchor: gravity does the work, the rope only stops the body from getting further away.
+    private void Swing(Vector3 to, float rope, float dt)
+    {
+        var velocity = Speed;
+        var moved = (GlobalPosition - _reelFrom) / dt;
+        _reelFrom = GlobalPosition;
+        if (moved.Length() < velocity.Length() * 0.4f) // only a wall may take speed away
+            velocity = moved;
+        velocity += Vector3.Down * Gravity * dt + _swingWish * (float)M.SwingSteer * dt;
+        var length = Math.Max(6, Math.Min(rope, to.Length()) - (float)M.SwingReel * dt);
+        _rope = length;
+        if (to.Length() > length)
+        {
+            var way = to.Normalized();
+            velocity += way * Math.Max(0, Math.Min((to.Length() - length) * 10, 40) - velocity.Dot(way));
+        }
+        Speed = velocity.LimitLength((float)M.SwingMax);
+        Grounded = Sliding = false;
+        Dashes = M.Dashes;
+        _wallJumps = 0;
+        _lastFlat = Vector3.Zero;
+        Glide(Speed * dt);
+    }
+
+    private Vector3 _swingWish;
 
     public void Dash(Wish wish)
     {
@@ -135,7 +186,8 @@ public partial class Movement : CharacterBody3D
         var dt = (float)Math.Min(delta, 0.05);
         _now += dt;
         Dashes = Math.Min(M.Dashes, Dashes + dt / M.DashRefill);
-        var wish = want.Direction;
+        var wish = _swingWish = want.Direction;
+        _hookHeld = want.Hook;
         if (Reeling)
         {
             Reeling = ReelStep(dt, want.Jump && !_jumpWasHeld);
@@ -313,6 +365,8 @@ public partial class Movement : CharacterBody3D
         {
             y = Math.Max(y, -(float)M.WallFallSpeed);
         }
+        if (rise == null && !grounded)
+            y = (float)Math.Max(y, -FallLimit);
         _lastSetY = y;
         _lastFlat = flat;
 

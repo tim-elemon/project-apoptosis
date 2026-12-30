@@ -13,6 +13,7 @@ public partial class Fx : Node3D
 {
     private const int MostGibs = 140;
     private const int MostSplats = 700;
+    private const int MostStrands = 1400;
 
     // One batch: filled anew every frame.
     private sealed class Cloud
@@ -37,7 +38,7 @@ public partial class Fx : Node3D
             });
         }
 
-        public void Add(Basis basis, Vector3 at, Color color, float turn = 0)
+        public void Add(Basis basis, Vector3 at, Color color, float turn = 0, float more = 0)
         {
             var i = _count * Stride;
             if (i >= _buffer.Length)
@@ -49,7 +50,7 @@ public partial class Fx : Node3D
                     _buffer[i++] = basis[column][row];
                 _buffer[i++] = at[row];
             }
-            (_buffer[i], _buffer[i + 1], _buffer[i + 2], _buffer[i + 3], _buffer[i + 4]) = (color.R, color.G, color.B, color.A, turn);
+            (_buffer[i], _buffer[i + 1], _buffer[i + 2], _buffer[i + 3], _buffer[i + 4], _buffer[i + 5]) = (color.R, color.G, color.B, color.A, turn, more);
         }
 
         public void Show()
@@ -67,7 +68,7 @@ public partial class Fx : Node3D
         public Node3D? On; // moves along with it, and `At` is seen from there
         public Vector3 At, Speed;
         public Color Color;
-        public float Size, Turn, Spin, Age, Life;
+        public float Size, Turn, Spin, Age, Life, Drag, Fall;
     }
 
     private struct Ring
@@ -106,7 +107,8 @@ public partial class Fx : Node3D
         public int No;
         public Vector3 At, Speed;
         public Color Color;
-        public float Size, Age, Life, Drip;
+        public float Size, Age, Life, Drip, Fall;
+        public bool Woven; // a small web, not flesh
     }
 
     private const float GibLight = 1.6f; // as bright as Roblox shows them
@@ -122,8 +124,7 @@ public partial class Fx : Node3D
     private readonly List<Lash> _lashes = [];
     private readonly List<Glob> _globs = [];
     private readonly Dictionary<string, Cloud> _flesh = [];
-    private readonly ImmediateMesh _strands = new();
-    private Cloud _splatCloud = null!, _ringCloud = null!, _streakCloud = null!;
+    private Cloud _splatCloud = null!, _ringCloud = null!, _streakCloud = null!, _strandCloud = null!;
     private SceneGrade _grade = null!;
 
     public static Fx Create(string stageId) => new() { Name = "Fx", _grade = SceneGrade.Of(stageId) };
@@ -147,13 +148,11 @@ public partial class Fx : Node3D
             _flesh[kind] = new Cloud(this, prop.Mesh, material, MostGibs + 60);
             prop.Free();
         }
+        using var stab = Models.Load("antibody").GetChild<MeshInstance3D>(0);
+        _flesh["antibody"] = new Cloud(this, stab.Mesh, new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.6f }, 200);
+        stab.GetParent().Free();
         using var strand = GD.Load<Texture2D>("res://assets/textures/fx_strand.png");
-        AddChild(new MeshInstance3D
-        {
-            Mesh = _strands, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-            CustomAabb = new Aabb(new Vector3(-450, -150, -450), new Vector3(900, 450, 900)),
-            MaterialOverride = Pictured("strand", strand),
-        });
+        _strandCloud = new Cloud(this, new QuadMesh { SubdivideWidth = 14 }, Pictured("strand", strand), MostStrands);
     }
 
     public override void _ExitTree() => _here = null;
@@ -187,7 +186,7 @@ public partial class Fx : Node3D
             fx._splats.Add(new Splat
             {
                 At = at, Speed = AnyWay() * Rand(speed * 0.35f, speed), Color = shown, Size = size,
-                Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = Rand(0.3f, 0.65f),
+                Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = Rand(0.3f, 0.65f), Drag = 2.5f, Fall = 55,
             });
     }
 
@@ -237,13 +236,16 @@ public partial class Fx : Node3D
 
     /// <summary>A strand that whips from one place to another and withers.</summary>
     public static void Whip(Vector3 from, Vector3 to, Color color, float width, float life) =>
-        _here?._lashes.Add(new Lash { From = from, To = to, Color = color.SrgbToLinear(), Width = width, Bend = Rand(-0.3f, 0.3f), BendBack = Rand(-0.3f, 0.3f), Life = life });
+        _here?._lashes.Add(new Lash { From = from, To = to, Color = color, Width = width, Bend = Rand(-0.3f, 0.3f), BendBack = Rand(-0.3f, 0.3f), Life = life });
 
     /// <summary>For this frame only: a twisted fibre along a curve. Call it from _Process.</summary>
     public static void Strand(Vector3 from, Vector3 bend, Vector3 bendBack, Vector3 to, Color color, float width)
     {
-        if (_here is { } fx)
-            fx._drawn.Add((from, bend, bendBack, to, color.SrgbToLinear(), width));
+        if (_here is not { } fx || width <= 0)
+            return;
+        // About as long as the curve is.
+        var length = (from.DistanceTo(to) + from.DistanceTo(bend) + bend.DistanceTo(bendBack) + bendBack.DistanceTo(to)) / 2;
+        fx._strandCloud.Add(new Basis(from, bend, bendBack), to, color.SrgbToLinear(), width, length / (width * 4.5f));
     }
 
     /// <summary>Light that the screen shows as this colour.</summary>
@@ -283,8 +285,8 @@ public partial class Fx : Node3D
             OpenRing(at, Gold, 3.2f, 0.22f);
     }
 
-    public static void Fly(int no, Vector3 at, Vector3 speed, Color color, float size, float life) =>
-        _here?._globs.Add(new Glob { No = no, At = at, Speed = speed, Color = color, Size = size, Life = life });
+    public static void Fly(int no, Vector3 at, Vector3 speed, Color color, float size, float life, float fall, bool woven) =>
+        _here?._globs.Add(new Glob { No = no, At = at, Speed = speed, Color = color, Size = size, Life = life, Fall = fall, Woven = woven });
 
     public static void Land(int no) => _here?._globs.RemoveAll(g => g.No == no);
 
@@ -293,18 +295,10 @@ public partial class Fx : Node3D
     {
         OpenRing(at, color, radius, 0.34f);
         Splats(at, color, Math.Clamp(radius, 4, 14), 0.8f + radius * 0.09f, radius * 4);
-        if (radius <= 6 || _here is not { } fx)
+        if (radius <= 6)
             return;
         Flash(at, color, radius * 2, 0.3f);
-        var ball = Skin(color);
-        ball.Position = at;
-        ball.Scale = Vector3.One * radius * 0.5f;
-        fx.AddChild(ball);
-        var grow = ball.CreateTween().SetParallel();
-        grow.TweenProperty(ball, "scale", Vector3.One * radius * 2, 0.4).SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
-        grow.TweenMethod(Callable.From((float clear) => ball.SetInstanceShaderParameter("color", Numbers(color with { A = 1 - clear }))), 0f, 1f, 0.4)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-        grow.Chain().TweenCallback(Callable.From(ball.QueueFree));
+        Bubble(at, radius, color, 0.4f);
     }
 
     public static void Death(Vector3 at, Color color, float scale)
@@ -319,8 +313,6 @@ public partial class Fx : Node3D
 
     // --- Every frame ----------------------------------------------------------------------------------------------------
 
-    private readonly List<(Vector3 From, Vector3 Bend, Vector3 BendBack, Vector3 To, Color Color, float Width)> _drawn = [];
-
     public override void _Process(double delta)
     {
         var dt = (float)Math.Min(delta, 0.1);
@@ -331,7 +323,7 @@ public partial class Fx : Node3D
             if (Gone(_splats, i, s.Age))
                 continue;
             if (s.On == null)
-                s.Speed = s.Speed * MathF.Pow(2, -2.5f * dt) + Vector3.Down * 55 * dt;
+                s.Speed = s.Speed * MathF.Pow(2, -s.Drag * dt) + Vector3.Down * s.Fall * dt;
             s.At += s.Speed * dt;
             s.Turn += s.Spin * dt;
             _splats[i] = s;
@@ -381,15 +373,19 @@ public partial class Fx : Node3D
             g.Age += dt / g.Life;
             if (Gone(_globs, i, g.Age))
                 continue;
+            g.Speed += Vector3.Down * g.Fall * dt;
             g.At += g.Speed * dt;
             g.Drip += dt * 22;
             if (g.Drip >= 1)
             {
                 g.Drip--;
-                _splats.Add(new Splat { At = g.At, Color = g.Color.SrgbToLinear(), Size = 0.8f, Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = 0.4f });
+                _splats.Add(new Splat { At = g.At, Color = g.Color.SrgbToLinear(), Size = 0.8f, Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = 0.4f, Fall = 20 });
             }
             _globs[i] = g;
-            _flesh["chunk"].Add(Basis.Identity.Scaled(Vector3.One * g.Size), g.At, g.Color.SrgbToLinear() * GlobLight);
+            if (g.Woven)
+                Knot(g.At, 1.9f, 6, g.Color, 0.4f, g.No);
+            else
+                _flesh["chunk"].Add(Basis.Identity.Scaled(Vector3.One * g.Size), g.At, g.Color.SrgbToLinear() * GlobLight);
             // The tail of the last 0.28 s: thinner and clearer towards its end.
             const int pieces = 6;
             var length = g.Speed * Math.Min(g.Age * g.Life, 0.28f) / pieces;
@@ -411,15 +407,29 @@ public partial class Fx : Node3D
             _lashes[i] = l;
             var left = 1 - l.Age * l.Age;
             var way = l.To - l.From;
-            _drawn.Add((l.From, l.From + way * l.Bend * left, l.To + way * l.BendBack * left, l.To, l.Color, l.Width * left));
+            Strand(l.From, l.From + way * l.Bend * left, l.To + way * l.BendBack * left, l.To, l.Color, l.Width * left);
         }
+        for (var i = _running.Count - 1; i >= 0; i--)
+        {
+            var (age, life, each) = _running[i];
+            each(age);
+            if (age >= life)
+                _running.RemoveAt(i);
+            else
+                _running[i] = (age + dt, life, each);
+        }
+        // After everybody else's _Process, so that all of this frame is in.
+        CallDeferred(nameof(ShowAll));
+    }
+
+    private void ShowAll()
+    {
         _splatCloud.Show();
         _ringCloud.Show();
         _streakCloud.Show();
+        _strandCloud.Show();
         foreach (var cloud in _flesh.Values)
             cloud.Show();
-        // After everybody else's _Process, so that this frame's strands are all in.
-        CallDeferred(nameof(DrawStrands));
     }
 
     // The last one takes the place of one that is over.
@@ -433,38 +443,4 @@ public partial class Fx : Node3D
     }
 
     private static Basis Facing(Vector3 way) => Basis.LookingAt(way, Math.Abs(way.Normalized().Y) > 0.99f ? Vector3.Right : Vector3.Up);
-
-    private bool _strandsShown;
-
-    private void DrawStrands()
-    {
-        if (_drawn.Count == 0 && !_strandsShown)
-            return;
-        _strandsShown = _drawn.Count > 0;
-        _strands.ClearSurfaces();
-        var eye = GetViewport().GetCamera3D()?.GlobalPosition ?? Vector3.Zero;
-        foreach (var s in _drawn)
-        {
-            const int pieces = 16;
-            _strands.SurfaceBegin(Mesh.PrimitiveType.TriangleStrip);
-            _strands.SurfaceSetColor(s.Color);
-            var along = 0f;
-            var last = s.From;
-            for (var i = 0; i <= pieces; i++)
-            {
-                var t = i / (float)pieces;
-                var at = s.From.BezierInterpolate(s.Bend, s.BendBack, s.To, t);
-                var way = s.From.BezierDerivative(s.Bend, s.BendBack, s.To, t);
-                var side = way.Cross(eye - at).Normalized() * s.Width / 2;
-                along += at.DistanceTo(last) / (s.Width * 4.5f + 0.001f);
-                last = at;
-                _strands.SurfaceSetUV(new Vector2(along, 0));
-                _strands.SurfaceAddVertex(at + side);
-                _strands.SurfaceSetUV(new Vector2(along, 1));
-                _strands.SurfaceAddVertex(at - side);
-            }
-            _strands.SurfaceEnd();
-        }
-        _drawn.Clear();
-    }
 }

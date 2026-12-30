@@ -39,7 +39,7 @@ public partial class Match
         _untilWave = AllHere;
         foreach (var f in Fighters.Values)
         {
-            (f.Deaths, f.Ammo, f.AbilityReadyAt, f.ReloadUntil) = (0, f.Mode.MagSize, 0, 0);
+            Build(f, f.Class.Id, [.. f.Perks], StartCards);
             Revive(f);
         }
     }
@@ -53,8 +53,16 @@ public partial class Match
 
     public void Again() => RpcId(Host, nameof(AskAgain));
 
+    /// <summary>Cards everybody has from the start, to try them.</summary>
+    public string[] StartCards { get; set; } = [];
+
     private void Clear()
     {
+        while (Zones.Count > 0)
+            Take(Zones[^1]);
+        foreach (var glob in _globs)
+            Rpc(nameof(ShowBoltGone), glob.No);
+        _globs.Clear();
         while (Enemies.Count > 0)
             Rpc(nameof(ShowGone), Enemies[^1].No);
         foreach (var f in Fighters.Values)
@@ -74,11 +82,8 @@ public partial class Match
         if (_healed >= 1)
         {
             _healed--;
-            foreach (var f in Fighters.Values.Where(f => f.Hp is > 0 and < Fighter.MaxHp))
-            {
-                f.Hp = Math.Min(Fighter.MaxHp, f.Hp + Fighter.MaxHp / 100);
-                Sync(f);
-            }
+            foreach (var f in Fighters.Values.Where(f => f.Hp > 0 && f.Hp < f.MaxHp))
+                Heal(f, f.MaxHp / 100);
         }
         switch (_state.Phase)
         {
@@ -100,16 +105,19 @@ public partial class Match
                 if (_untilWave > 0 || !_state.StartNextWave(Fighters.Count))
                     break;
                 _untilSpawn = 0.5;
-                // shortcut: objectives come in phase 5. Until then every wave is a plain fight.
-                _state.EndObjective(false, Fighters.Keys);
+                // shortcut: objectives come in phase 5. Until then every one counts as won, so that there are cards.
+                _state.EndObjective(true, Fighters.Keys);
                 Rpc(nameof(ShowLayout), (_state.WaveIndex - 1) % 4 + 1);
+                break;
+            case Phase.Adaptation:
+                RunCards(dt);
                 break;
         }
         var board = new Board(_state.Phase, _state.WaveIndex, Waves, _state.OrganHp, _state.OrganMaxHp, _state.ActiveEnemies + _state.RemainingSpawns.Count,
-            _state.Phase == Phase.Waiting ? (int)Math.Ceiling(Math.Max(0, _untilWave)) : 0, _state.LastOrganAttackerId ?? "");
+            (int)Math.Ceiling(_state.Phase switch { Phase.Waiting => Math.Max(0, _untilWave), Phase.Adaptation => _state.AdaptationTimer, _ => 0 }), _state.LastOrganAttackerId ?? "");
         if (board != Board)
             SendBoard(board, 0);
-        if (Over && Enemies.Count + _bolts.Count > 0)
+        if (Over && Enemies.Count + _bolts.Count + _globs.Count + Zones.Count > 0)
             Clear();
     }
 
@@ -123,7 +131,11 @@ public partial class Match
         Board = new Board((Phase)phase, wave, total, organ, organMax, left, timer, killer);
 
     [Rpc(CallLocal = true)]
-    private void ShowLayout(int layout) => Arena.SetLayout(layout);
+    private void ShowLayout(int layout)
+    {
+        if (layout != Arena.Layout)
+            Arena.SetLayout(layout);
+    }
 
     private void SpawnNext()
     {
@@ -144,7 +156,7 @@ public partial class Match
         var at = Arena.SpawnPos + new Vector3(GD.RandRange(-8, 8), 0, GD.RandRange(-4, 4));
         if (Cast(at + Vector3.Up * 20, Vector3.Down * 64, false) is { } ground)
             at.Y = ground.At.Y + 4.5f;
-        f.Hp = Fighter.MaxHp;
+        f.Hp = f.MaxHp = Fighter.FullHp;
         f.RespawnAt = 0;
         Sync(f);
         RpcId(f.Id, nameof(ShowPlace), at);

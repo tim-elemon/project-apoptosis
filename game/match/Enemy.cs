@@ -29,6 +29,11 @@ public partial class Enemy : Node3D
     public double MaxHp { get; private init; }
     public Vector3 WeakSpot => ToGlobal(_weakAt);
     public Vector3 Middle => GlobalPosition;
+    public float WeakSize => (float)Def.Weak[2] * Size;
+    public string Species => Def.Kin ?? Def.Id; // for the B-Cell's marks
+    public double Worth => Def.Worth ?? 1;
+
+    public static string SpeciesOf(string id) => Rules.Enemies.All[id].Kin ?? id;
 
     public double RootUntil { get; set; }
     public double SlowUntil { get; set; }
@@ -37,12 +42,25 @@ public partial class Enemy : Node3D
     public double? HookedAt { get; private set; }
     public bool OnHook { get; private set; } // on the rope, or stunned in front of whoever pulled it in
 
-    private double _hookUntil, _lastBite, _phase = GD.RandRange(0, Math.Tau), _bittenAt = -1, _checkedAt, _now, _chargeAt = -100;
+    public double HookUntil { get; private set; }
+
+    public int BurnStacks { get; set; }
+    public double BurnUntil { get; private set; }
+    public Fighter? BurnBy { get; private set; }
+    public double CrosslinkUntil { get; set; }
+    public bool Webbed { get; set; } // by a trap, a net or another webbed one
+    public Fighter? PinnedBy { get; set; }
+    public double PinnedAt { get; set; }
+    public Vector3? DragTo { get; set; } // glides there while it is rooted
+
+    private double _lastBite, _phase = GD.RandRange(0, Math.Tau), _bittenAt = -1, _checkedAt, _now, _chargeAt = -100;
     private double? _burstAt; // it swells until then
     private bool _spat; // its last attack was a shot, or the start of a charge: it draws back
     private Vector3 _chargeWay;
     private bool _hookArrived;
     private int _hookSide, _stuck;
+    private int? _hookRow; // of many that are held at once
+    private Vector3 _hookFrom;
     private readonly int _height = GD.RandRange(0, 18); // how high it likes to swim
     private int _way = GD.Randf() < 0.5f ? -1 : 1; // round obstacles
     private Level _level = null!;
@@ -122,10 +140,37 @@ public partial class Enemy : Node3D
 
     // --- The host's side ------------------------------------------------------------------------------------------------
 
-    public void Hook(Fighter by, int side, double now)
+    public void Hook(Fighter by, int side, int? row, double now)
     {
-        (OnHook, _hookArrived, HookedBy, HookedAt, _hookSide) = (true, false, by, now, side);
-        _hookUntil = now + 5; // gives up if it cannot catch the player
+        (OnHook, _hookArrived, HookedBy, HookedAt, _hookSide, _hookRow, _hookFrom) = (true, false, by, now, side, row, At);
+        HookUntil = now + 5; // gives up if it cannot catch the player
+    }
+
+    /// <summary>It died, and the hook had only just let go of it.</summary>
+    public bool QuickKill(Fighter by, double now) => HookedBy == by && CombatMath.ShouldRefundHook(HookedAt, now);
+
+    public void Slow(double until, double factor)
+    {
+        SlowUntil = Math.Max(SlowUntil, until);
+        SlowFactor = Math.Min(SlowFactor, factor);
+    }
+
+    public void Burn(int stacks, double until, Fighter by) => (BurnStacks, BurnUntil, BurnBy) = (stacks, until, by);
+
+    /// <summary>Stuck in a web until then, and slow for a while after.</summary>
+    public void Web(double until)
+    {
+        RootUntil = Math.Max(RootUntil, until);
+        Slow(until + CombatMath.TrapSlowDuration, 0.35);
+        Webbed = true;
+    }
+
+    /// <summary>Throws it back from a place. It glides there and is let go on arrival.</summary>
+    public void Shove(Vector3 from, float studs, double now)
+    {
+        var away = new Vector3(At.X - from.X, 0, At.Z - from.Z);
+        DragTo = At + (away.Length() > 0.1f ? away.Normalized() : Vector3.Right) * studs + Vector3.Up * 4;
+        RootUntil = Math.Max(RootUntil, now + 0.35);
     }
 
     /// <summary>One step of the host's clock.</summary>
@@ -133,7 +178,25 @@ public partial class Enemy : Node3D
     {
         _from = GlobalTransform;
         _now = now;
-        var held = OnHook && Reel((float)dt, now);
+        if (BurnStacks > 0 && now < BurnUntil)
+        {
+            if (match.Harm(this, BurnStacks * CombatMath.BurnDpsPerStack * dt, BurnBy))
+                return;
+        }
+        else
+        {
+            BurnStacks = 0;
+        }
+        var held = OnHook && Reel(match, (float)dt, now);
+        if (Hp <= 0)
+            return; // the barb finished it
+        if (DragTo is { } drag)
+        {
+            var to = drag - At;
+            At += to * Math.Min(1, (float)(CombatMath.PinDragSpeed * dt) / Math.Max(to.Length(), 0.01f));
+            if (to.Length() < 4 || RootUntil <= now)
+                DragTo = null;
+        }
         var rooted = held || RootUntil > now;
         var slowed = SlowUntil > now;
         _phase += dt * (Def.Rod ? FastSwim : SlowSwim) * (rooted ? 2.8 : slowed ? 0.5 : 1);
@@ -143,7 +206,7 @@ public partial class Enemy : Node3D
             return;
         }
         var prey = match.Prey(this);
-        var goal = prey?.Body.GlobalPosition ?? match.Arena.Organ;
+        var goal = prey?.At ?? match.Arena.Organ;
         var near = prey == null ? float.PositiveInfinity : At.DistanceTo(goal);
         if (Def.Trait == Trait.Burst)
         {
@@ -174,7 +237,7 @@ public partial class Enemy : Node3D
                 match.Spit(this, goal);
             }
         }
-        else if (prey != null && At.DistanceTo(prey.Body.GlobalPosition) <= 9.5f)
+        else if (prey != null && At.DistanceTo(prey.At) <= 9.5f)
         {
             if (now - _lastBite >= Def.AttackCooldown)
             {
@@ -238,9 +301,9 @@ public partial class Enemy : Node3D
     }
 
     // Pulls it all the way to the face of whoever threw the hook and holds it there. False once it is free again.
-    private bool Reel(float dt, double now)
+    private bool Reel(Match match, float dt, double now)
     {
-        if (HookedBy is not { Hp: > 0 } by || now > _hookUntil)
+        if (HookedBy is not { Hp: > 0 } by || now > HookUntil)
         {
             OnHook = false;
             HookedBy = HookedBy is { Hp: > 0 } ? HookedBy : null;
@@ -248,7 +311,9 @@ public partial class Enemy : Node3D
             return false;
         }
         var length = (float)(Def.Body.Length > 2 ? Def.Body[2] : Def.Body[0]) * Size / 2;
-        var goal = by.Face + by.Look * (length + (float)CombatMath.NktHookFaceGap) + by.Look.Cross(Vector3.Up) * _hookSide * (float)Def.Body[0] * Size * 1.2f;
+        var goal = by.Face + by.Look * (length + (float)(CombatMath.NktHookFaceGap + (_hookRow != null ? Tuning.Perks.GripGap : 0)))
+            + by.Look.Cross(Vector3.Up) * _hookSide * (float)Def.Body[0] * Size * 1.2f
+            + Vector3.Up * (_hookRow ?? 0) * (float)Def.Body[Def.Body.Length > 2 ? 1 : 0] * Size * 1.2f;
         var step = (float)CombatMath.NktHookPullSpeed * dt;
         var to = goal - At;
         At += to * Math.Min(1, step / Math.Max(to.Length(), 0.01f));
@@ -258,8 +323,16 @@ public partial class Enemy : Node3D
         if (!_hookArrived && to.Length() <= step + 1)
         {
             _hookArrived = true;
-            _hookUntil = now + CombatMath.NktHookHold;
-            RootUntil = Math.Max(RootUntil, _hookUntil);
+            HookUntil = now + CombatMath.NktHookHold;
+            RootUntil = Math.Max(RootUntil, HookUntil);
+            (by.MovedAt, by.HookAt, by.ChokeUntil) = (now, now, now + Tuning.Perks.ChokeTime);
+            if (by.Owned.Contains("serrated_barb"))
+            {
+                match.Flash(by, "serrated_barb");
+                match.Show(nameof(Match.ShowImpact), At, Color.Color8(255, 72, 96), true);
+                match.Harm(this, Math.Min(CombatMath.NktBarbMax, At.DistanceTo(_hookFrom) * CombatMath.NktBarbPerStud), by);
+            }
+            match.Sync(by);
         }
         return true;
     }
@@ -274,6 +347,8 @@ public partial class Enemy : Node3D
             speed *= SlowFactor;
         else
             SlowFactor = 1;
+        if (match.Zones.Exists(z => z.Kind == "MucusTrap" && z.At.DistanceTo(At) <= z.Radius))
+            speed *= Classes.Macrophage.Modes["Cytokine"].SlowFactor;
         var flat = new Vector2(goal.X - At.X, goal.Z - At.Z).Length();
         if (flat > Tuning.Waves.FarFrom)
             speed *= Tuning.Waves.FarSpeed;
@@ -360,7 +435,62 @@ public partial class Enemy : Node3D
             part.Transform = new Transform3D(wag, joint) * new Transform3D(Basis.Identity, -joint) * home;
         }
         _bar.GlobalPosition = at * _weakAt + Vector3.Up * (1.85f * Size + 1.6f);
+        if (_ring is { Visible: true })
+            _ring.GlobalPosition = at * _weakAt;
+        if (_gem is { Visible: true })
+            _gem.GlobalPosition = at.Origin + Vector3.Up * (1.6f * Size + 1);
         ShowBar(rooted, slowed);
+    }
+
+    // Drawn over everything, flesh too: 0 the ring of Perfect Match, 1 the gem of Clonal Strike.
+    private MeshInstance3D? _ring, _gem;
+    private static readonly QuadMesh Quad = new();
+    private static Shader? _signLook, _glowLook;
+
+    private MeshInstance3D Sign(int kind, Color color)
+    {
+        var look = new ShaderMaterial { Shader = _signLook ??= GD.Load<Shader>("res://game/match/sign.gdshader"), RenderPriority = 3 };
+        look.SetShaderParameter("kind", kind);
+        look.SetShaderParameter("color", Fx.Numbers(color));
+        var sign = new MeshInstance3D { Mesh = Quad, MaterialOverride = look, TopLevel = true, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, CustomAabb = new Aabb(-Vector3.One * 20, Vector3.One * 40) };
+        AddChild(sign);
+        return sign;
+    }
+
+    /// <summary>A golden ring on the weak spot.</summary>
+    public void Ring(bool on)
+    {
+        if (on)
+            _ring ??= Sign(0, Cream);
+        if (_ring != null)
+            _ring.Visible = on;
+    }
+
+    /// <summary>A small gem over it: marked.</summary>
+    public void Gem(bool on)
+    {
+        if (on)
+            _gem ??= Sign(1, Cyan);
+        if (_gem != null)
+            _gem.Visible = on;
+    }
+
+    private Color? _glow;
+
+    /// <summary>Shines through walls in this colour, or not at all.</summary>
+    public void Glow(Color? color)
+    {
+        if (color == _glow)
+            return;
+        _glow = color;
+        ShaderMaterial? look = null;
+        if (color is { } c)
+        {
+            look = new ShaderMaterial { Shader = _glowLook ??= GD.Load<Shader>("res://game/match/glow.gdshader"), RenderPriority = 2 };
+            look.SetShaderParameter("color", Fx.Numbers(c));
+        }
+        foreach (var part in _picture.GetChildren().OfType<MeshInstance3D>())
+            part.MaterialOverlay = look;
     }
 
     private static readonly Color Green = Color.Color8(92, 222, 134), Amber = Color.Color8(239, 200, 92), Red = Color.Color8(232, 68, 88),

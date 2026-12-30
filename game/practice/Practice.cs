@@ -10,11 +10,16 @@ namespace Apoptosis;
 /// An organ to fight in, until there is a title screen and a lobby.
 /// For pictures: start=waves, practice or join skips the menu, still=1 stops the arena, eye=x,y,z and at=x,y,z put a camera somewhere, clean=1 hides the text,
 /// stage=lungs, bed=hard and enemies=EColi,Candida choose the fight, organ=0.2 leaves that share of the organ's health,
+/// class=BCell, level=9, perks=bank_shot,perfect_match and cards=clonal_echo choose what I am,
 /// hold=forward,jump keeps keys down, press=ability presses one once, harm=60 hurts me, end=1 loses the match.
 /// </summary>
 public partial class Practice : Node3D
 {
-    private const int Level = 4; // what the user's class level gives them in Roblox: 5% faster
+    // What I play, until the loadout of phase 7: the best of everything, so that all of it can be tried.
+    private static string _class = Shoot.Arg("class", "NKT");
+    private static int _level = Shoot.Arg("level", "10").ToInt();
+    private static HashSet<string> _perks = [.. Shoot.Arg("perks", "").Split(',', StringSplitOptions.RemoveEmptyEntries)];
+    private static HashSet<string> _have = [.. Shoot.Arg("cards", "").Split(',', StringSplitOptions.RemoveEmptyEntries)];
     private const int Waves = 15;
 
     private static string _news = ""; // why the last match ended
@@ -73,7 +78,7 @@ public partial class Practice : Node3D
         var middle = new Control();
         _menu.AddChild(middle);
         middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
-        var plate = Ui.Plate(middle, new Rect2(-210, -222, 420, 444), 18);
+        var plate = Ui.Plate(middle, new Rect2(-210, -254, 420, 508), 18);
         Ui.Label(plate, new Rect2(20, 18, 380, 50), 34, Ui.Text, "PROJECT: APOPTOSIS");
         Ui.Label(plate, new Rect2(20, 66, 380, 24), 15, Ui.Gold, _news == "" ? "First playable version" : _news);
         var at = 104;
@@ -81,6 +86,8 @@ public partial class Practice : Node3D
         var beds = Rules.Difficulty.List;
         Ui.Button(plate, new Rect2(60, at, 145, 52), Rules.Stages.GetById(_stage).ShortLabel, 18, () => Choose(Next(Rules.Stages.List, s => s.Id == _stage).Id, _bed));
         Ui.Button(plate, new Rect2(215, at, 145, 52), beds.First(b => b.Id == _bed).Label, 18, () => Choose(_stage, Next(beds, b => b.Id == _bed).Id));
+        at += 64;
+        Ui.Button(plate, new Rect2(60, at, 300, 52), $"CELL: {Rules.Classes.GetClass(_class)!.DisplayName}", 18, () => ShowBuild(ShowMenu));
         at += 64;
         foreach (var (text, start) in new[] { ("DEFEND THE ORGAN", "waves"), ("JOIN A MATCH ON THIS PC", "join"), ("PRACTISE", "practice"), ("QUIT", "") })
         {
@@ -95,6 +102,76 @@ public partial class Practice : Node3D
         }
         _news = "";
         Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    private Control? _build;
+
+    // The class with one perk for each choice, and cards to begin with when practising.
+    private void ShowBuild(Action back)
+    {
+        foreach (var child in _menu.GetChildren().OfType<Control>())
+            child.QueueFree();
+        var middle = _build = new Control();
+        _menu.AddChild(middle);
+        middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
+        var plate = Ui.Plate(middle, new Rect2(-480, -330, 960, 660), 18);
+        var classes = Rules.Classes.Roster;
+        for (var i = 0; i < classes.Length; i++)
+        {
+            var def = classes[i];
+            Toggle(plate, new Rect2(24 + i * 230, 18, 220, 40), def.DisplayName, def.Summary, _class == def.Id, () => _class = def.Id, back);
+        }
+        var y = 72;
+        foreach (var (level, choices) in Rules.Progression.Tracks[_class].Choices.OrderBy(c => c.Key))
+        {
+            Ui.Label(plate, new Rect2(24, y, 90, 34), 13, Ui.Gold, $"LEVEL {level}", HorizontalAlignment.Left);
+            for (var i = 0; i < choices.Length; i++)
+            {
+                var id = choices[i].Id;
+                Toggle(plate, new Rect2(114 + i * 206, y, 200, 34), choices[i].Name, choices[i].Description, _perks.Contains(id), () =>
+                {
+                    var had = _perks.Contains(id);
+                    _perks.ExceptWith(choices.Select(c => c.Id));
+                    if (!had)
+                        _perks.Add(id);
+                }, back);
+            }
+            y += 42;
+        }
+        Ui.Label(plate, new Rect2(24, y + 4, 900, 24), 13, Ui.Gold, "CARDS WHILE PRACTISING (in a match you choose one after each wave)", HorizontalAlignment.Left);
+        y += 34;
+        var cards = Rules.Adaptations.GetForClass(_class).ToArray();
+        for (var i = 0; i < cards.Length; i++)
+        {
+            var card = cards[i];
+            Toggle(plate, new Rect2(24 + i % 4 * 230, y + i / 4 * 42, 220, 34), card.Name, $"{card.Strength}: {card.Description}", _have.Contains(card.Id), () =>
+            {
+                if (!_have.Remove(card.Id))
+                    _have.Add(card.Id);
+            }, back);
+        }
+        Ui.Button(plate, new Rect2(380, 598, 200, 46), "DONE", 18, () =>
+        {
+            middle.QueueFree();
+            _build = null;
+            back();
+        });
+    }
+
+    private void Toggle(Control parent, Rect2 at, string text, string hint, bool on, Action change, Action back)
+    {
+        var button = Ui.Button(parent, at, text, 13, () =>
+        {
+            change();
+            ShowBuild(back);
+        });
+        button.TooltipText = hint;
+        if (!on)
+            return;
+        button.AddThemeStyleboxOverride("normal", Ui.Box(Ui.Gold, at.Size.Y / 2));
+        button.AddThemeStyleboxOverride("hover", Ui.Box(Ui.Gold.Lightened(0.2f), at.Size.Y / 2));
+        button.AddThemeColorOverride("font_color", Ui.Ink);
+        button.AddThemeColorOverride("font_hover_color", Ui.Ink);
     }
 
     private static T Next<T>(T[] all, Predicate<T> now) => all[(Array.FindIndex(all, now) + 1) % all.Length];
@@ -140,15 +217,18 @@ public partial class Practice : Node3D
                 if (IsInstanceValid(wait))
                     wait.QueueFree();
             };
-            match.JoinAt(Shoot.Arg("address", "127.0.0.1"), "NKT", Level);
+            match.JoinAt(Shoot.Arg("address", "127.0.0.1"), _class, _level, [.. _perks]);
         }
         else if (Shoot.Arg("shoot", "") == "" || Shoot.Arg("open", "") != "")
             match.Open(); // if another game here has it open already, this one is played alone
-        _player.Body.SpeedMult = match.Join(Multiplayer.GetUniqueId(), _player.Body, "NKT", Level).Bonus.Move;
+        match.StartCards = how == "practice" ? [.. _have] : [];
+        match.Join(Multiplayer.GetUniqueId(), _player.Body, _class, _level, [.. _perks]);
         _player.Match = match;
         AddChild(_player);
         _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
-        AddChild(Hooks.Create(match, _player));
+        var hooks = Hooks.Create(match, _player);
+        AddChild(hooks);
+        AddChild(Acts.Create(match, _player, hooks));
         if (Shoot.Arg("hud", Shoot.Arg("clean", "") == "" ? "1" : "") != "")
             AddChild(new Hud { Match = match, Player = _player });
         match.Begin();
@@ -195,7 +275,7 @@ public partial class Practice : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_match is { Over: false, Me.Hp: > 0 } && !_joining && e is InputEventMouseButton { Pressed: true } && _player.Busy)
+        if (_build == null && _match is { Over: false, Me.Hp: > 0 } && !_joining && e is InputEventMouseButton { Pressed: true } && _player.Busy)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
             _player.Busy = false;
@@ -216,6 +296,15 @@ public partial class Practice : Node3D
                 break;
             case Key.Backspace when _match.Waves == 0:
                 Restart();
+                break;
+            case Key.B when _match is { Waves: 0, Me.Hp: > 0 } && _build == null:
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+                _player.Busy = true;
+                ShowBuild(() =>
+                {
+                    _match.Rebuild(_class, [.. _perks], [.. _have]);
+                    _player.Take();
+                });
                 break;
             case Key.H when _match.Waves == 0:
                 _arena.Still = !_arena.Still;
@@ -251,7 +340,7 @@ public partial class Practice : Node3D
         if (body.GlobalPosition.Y < -80)
             Restart();
         _text.Text = $"""
-            {(_match.Waves > 0 ? "" : "N enemies   Backspace back to the start   H hold the arena still   L change the floor\n")}WASD run   Space jump   Shift dash   C or Ctrl slide   mouse: fire, aim   R reload   F hook
+            {(_match.Waves > 0 ? "" : "N enemies   B class, perks and cards   Backspace back to the start   H hold the arena still   L change the floor\n")}WASD run   Space jump   Shift dash   C or Ctrl slide   mouse: fire, aim   R reload   F ability   Q ultimate   1-3 or wheel ammo
             - / + mouse speed ({Player.MouseSpeed:0.00})   K steps and landings ({Sfx.StepName})   Esc free the mouse   F3 hide this
             speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   {Engine.GetFramesPerSecond()} fps   longest frame {_frames.Max():0} ms   players {_match.Fighters.Count}
             """;

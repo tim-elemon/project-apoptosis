@@ -9,7 +9,9 @@ public static class Ui
 {
     public static readonly Color Glass = Color.Color8(24, 15, 20), FleshBorder = Color.Color8(118, 44, 58), FleshShadow = Color.Color8(64, 22, 32), Ink = Color.Color8(18, 11, 14),
         Text = Color.Color8(248, 240, 228), Muted = Color.Color8(186, 158, 162), Accent = Color.Color8(92, 212, 232), Gold = Color.Color8(239, 222, 152),
-        Health = Color.Color8(92, 222, 134), Danger = Color.Color8(232, 68, 88);
+        Health = Color.Color8(92, 222, 134), Danger = Color.Color8(232, 68, 88), Raised = Color.Color8(40, 22, 30), Sheen = Color.Color8(204, 142, 154), Purple = Color.Color8(178, 108, 238);
+
+    public static Color ColorOf(Strength strength) => strength switch { Strength.Rare => Gold, Strength.Mutation => Purple, Strength.Uncommon => Accent, _ => Muted };
 
     // Roblox gives the height of a line, Godot the size of a letter.
     private const float LetterSize = 0.9f;

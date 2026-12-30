@@ -12,11 +12,12 @@ public partial class Mate : Node3D
     private Vector3 _goal, _speed, _last;
     private float _yaw, _pitch;
     private Color _color;
+    private ClassDef _def = null!;
     private MeshInstance3D _nucleus = null!;
     private MeshInstance3D _cell = null!;
     private double _wobble = GD.Randf() * 10;
 
-    public static Mate Create(ClassDef def) => new() { Name = "Mate", _color = Match.ColorOf(def.Modes[def.ModeOrder[0]]) };
+    public static Mate Create(ClassDef def) => new() { Name = "Mate", _def = def };
 
     public override void _Ready()
     {
@@ -25,10 +26,11 @@ public partial class Mate : Node3D
             Mesh = Cell(Radius),
             MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = _color.Lerp(Colors.White, 0.35f) with { A = 0.36f }, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RimEnabled = true, Rim = 1, RimTint = 0.3f,
-                EmissionEnabled = true, Emission = _color.Lerp(Colors.White, 0.35f) * 0.25f,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RimEnabled = true, Rim = 1, RimTint = 0.3f,
+                EmissionEnabled = true,
             },
         });
+        Paint(_def);
         // Dark, and no golden DNA: that means "shoot here" on enemies.
         AddChild(_nucleus = new MeshInstance3D { Mesh = Cell(0.8f), MaterialOverride = new StandardMaterial3D { AlbedoColor = Color.Color8(74, 24, 66), Roughness = 0.5f } });
         _cell.AddChild(new Label3D
@@ -61,6 +63,14 @@ public partial class Mate : Node3D
         if (at.DistanceTo(_goal) > 25)
             GlobalPosition = _last = at; // came back to life
         (_goal, _yaw, _pitch) = (at, yaw, pitch);
+    }
+
+    /// <summary>In the colours of another class.</summary>
+    public void Paint(ClassDef def)
+    {
+        _color = Match.ColorOf(def.Modes[def.ModeOrder[0]]);
+        var (skin, pale) = ((StandardMaterial3D)_cell.MaterialOverride, _color.Lerp(Colors.White, 0.35f));
+        (skin.AlbedoColor, skin.Emission) = (pale with { A = 0.36f }, pale * 0.25f);
     }
 
     public void Alive(bool yes) => Visible = yes;

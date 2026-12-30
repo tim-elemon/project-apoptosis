@@ -43,7 +43,7 @@ public partial class Match
     }
 
     /// <summary>Joins a match and answers through Placed, or Lost.</summary>
-    public void JoinAt(string address, string classId, int level)
+    public void JoinAt(string address, string classId, int level, params string[] perks)
     {
         var peer = new ENetMultiplayerPeer();
         if (peer.CreateClient(address, Port) != Error.Ok)
@@ -52,7 +52,7 @@ public partial class Match
             return;
         }
         Multiplayer.MultiplayerPeer = peer;
-        _knock = () => RpcId(Host, nameof(AskIn), Version, classId, level, Arena.StageId, Level.Id);
+        _knock = () => RpcId(Host, nameof(AskIn), Version, classId, level, perks, Arena.StageId, Level.Id);
         Multiplayer.ConnectedToServer += _knock;
         Multiplayer.ConnectionFailed += NobodyThere;
         Multiplayer.ServerDisconnected += HostGone;
@@ -95,7 +95,7 @@ public partial class Match
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    private void AskIn(string version, string classId, int level, string stage, string bed)
+    private void AskIn(string version, string classId, int level, string[] perks, string stage, string bed)
     {
         var id = Multiplayer.GetRemoteSenderId();
         if (!Multiplayer.IsServer() || Fighters.ContainsKey(id))
@@ -111,30 +111,38 @@ public partial class Match
             return;
         }
         // Everybody hears of the new one, and the new one of everybody and everything.
-        Rpc(nameof(ShowJoined), id, classId, Math.Clamp(level, 1, Progression.Max));
+        level = Math.Clamp(level, 1, Progression.Max);
+        Rpc(nameof(ShowJoined), id, classId, level, Allowed(classId, level, perks));
         foreach (var f in Fighters.Values)
         {
             if (f.Id != id)
-                RpcId(id, nameof(ShowJoined), f.Id, f.Class.Id, f.Level);
+            {
+                RpcId(id, nameof(ShowJoined), f.Id, f.Class.Id, f.Level, f.Perks.ToArray());
+                RpcId(id, nameof(ShowBuild), f.Id, f.Class.Id, f.Level, f.Perks.ToArray(), f.Owned.ToArray());
+            }
             Sync(f);
         }
         RpcId(id, nameof(ShowClock), Now, Arena.Layout);
         foreach (var e in Enemies)
             RpcId(id, nameof(ShowSpawn), e.Def.Id, e.No, e.At);
         foreach (var b in _bolts)
-            RpcId(id, nameof(ShowBolt), b.No, b.At, b.Speed, b.Color, (float)(b.Until - Now));
+            RpcId(id, nameof(ShowBolt), b.No, b.At, b.Speed, b.Color, BoltSize, 0f, (float)(b.Until - Now), false);
+        foreach (var g in _globs)
+            RpcId(id, nameof(ShowBolt), g.No, g.At, g.Speed, g.Color, g.Size, g.Fall, (float)(g.Until - Now), g.Reach != null);
+        foreach (var z in Zones)
+            RpcId(id, nameof(ShowZone), z.No, z.Kind, z.Owner.Id, z.At, (float)z.Radius, z.Until, z.Acid);
         SendBoard(Board, id);
         Revive(Fighters[id]);
     }
 
     [Rpc(CallLocal = true)]
-    private void ShowJoined(int id, string classId, int level)
+    private void ShowJoined(int id, string classId, int level, string[] perks)
     {
         if (Fighters.ContainsKey(id))
             return; // me
         var mate = Mate.Create(Classes.Roster.First(c => c.Id == classId));
         AddChild(mate);
-        Join(id, mate, classId, level);
+        Join(id, mate, classId, level, perks);
     }
 
     /// <summary>The match is in another organ or bed: go there and ask again.</summary>
@@ -148,8 +156,13 @@ public partial class Match
 
     private void Leave(long id)
     {
-        if (Fighters.ContainsKey((int)id))
-            Rpc(nameof(ShowLeft), (int)id);
+        if (!Fighters.TryGetValue((int)id, out var gone))
+            return;
+        foreach (var zone in Zones.Where(z => z.Owner == gone).ToList())
+            Take(zone);
+        Rpc(nameof(ShowLeft), (int)id);
+        if (_state.RecordPick((int)id)) // nobody waits for their card
+            BeginShift();
     }
 
     [Rpc(CallLocal = true)]

@@ -61,7 +61,7 @@ public partial class Hurt : Control
         Show(_flare, Math.Min(1, 1.3 * _hurt) * T.Flash);
         Show(_whole, T.Full * _full * T.Flash);
 
-        var share = (Match.Me?.Hp ?? Fighter.MaxHp) / Fighter.MaxHp;
+        var share = Match.Me?.Share ?? 1;
         // 0 at the threshold, 1 at death's door. A dead player watches with a clear view.
         var target = share > 0 && share < T.Low ? 0.35 + 0.65 * (1 - share / T.Low) : 0;
         _close += (target - _close) * Math.Min(1, delta * 5);

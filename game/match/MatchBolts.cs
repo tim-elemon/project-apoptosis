@@ -9,7 +9,7 @@ namespace Apoptosis;
 // What flies and what bursts. The host decides whom it hits.
 public partial class Match
 {
-    private const float BoltSpeed = 52, BoltReach = 3.6f;
+    private const float BoltSpeed = 52, BoltReach = 3.6f, BoltSize = 1.8f;
     private const double BoltLife = 2.2;
 
     private sealed class Bolt
@@ -33,7 +33,7 @@ public partial class Match
             Until = Now + BoltLife, From = enemy.Def.Id, Color = enemy.Color,
         };
         _bolts.Add(bolt);
-        Rpc(nameof(ShowBolt), bolt.No, bolt.At, bolt.Speed, bolt.Color, (float)BoltLife);
+        Rpc(nameof(ShowBolt), bolt.No, bolt.At, bolt.Speed, bolt.Color, BoltSize, 0f, (float)BoltLife, false);
     }
 
     // They fly through walls, as in Roblox. The user wants them to hit cover once the copy is complete (HANDOFF 4).
@@ -45,10 +45,12 @@ public partial class Match
             var before = b.At;
             b.At += b.Speed * (float)dt;
             var burst = 0f;
-            if (Fighters.Values.FirstOrDefault(f => f.Hp > 0 && f.Body.GlobalPosition.DistanceTo(b.At) <= BoltReach) is { } struck)
+            var caught = false;
+            if (Fighters.Values.FirstOrDefault(f => f.Hp > 0 && ((caught = f.Kit.Bolt(b.At)) || f.At.DistanceTo(b.At) <= BoltReach)) is { } struck)
             {
-                Hurt(struck, b.Harm, before - b.Speed);
-                burst = 3;
+                if (!caught)
+                    Hurt(struck, b.Harm, before - b.Speed);
+                burst = caught ? 0 : 3;
             }
             else if (b.At.DistanceTo(Arena.Organ) <= OrganRadius)
             {
@@ -56,22 +58,13 @@ public partial class Match
                 Rpc(nameof(ShowOrganHurt));
                 burst = 3.5f;
             }
-            if (burst > 0)
-            {
+            if (caught || burst > 0)
                 Rpc(nameof(ShowBoltGone), b.No);
+            if (burst > 0)
                 Rpc(nameof(ShowBlast), b.At, burst, b.Color);
-            }
-            if (burst > 0 || Now >= b.Until)
+            if (caught || burst > 0 || Now >= b.Until)
                 _bolts.RemoveAt(i);
         }
-    }
-
-    /// <summary>Hurts every enemy around. Never players.</summary>
-    private void Blast(Vector3 at, double radius, double harm, Color color, Fighter by)
-    {
-        Rpc(nameof(ShowBlast), at, (float)radius, color);
-        foreach (var enemy in Enemies.Where(e => e.Middle.DistanceTo(at) <= radius).ToList())
-            Harm(enemy, harm, by);
     }
 
     /// <summary>It goes off by itself: only players are hurt.</summary>
@@ -81,16 +74,16 @@ public partial class Match
         Remove(enemy, true);
         Rpc(nameof(ShowBlast), at, (float)Tuning.Enemies.BurstRadius, enemy.Color);
         foreach (var f in Fighters.Values)
-            if (f.Hp > 0 && f.Body.GlobalPosition.DistanceTo(at) <= Tuning.Enemies.BurstRadius)
+            if (f.Hp > 0 && f.At.DistanceTo(at) <= Tuning.Enemies.BurstRadius)
                 Hurt(f, enemy.Def.PlayerDamage * Level.Harm, at);
     }
 
     [Rpc(CallLocal = true)]
-    private void ShowBolt(int no, Vector3 at, Vector3 speed, Color color, float life) => Fx.Fly(no, at, speed, color, 1.8f, life);
+    private void ShowBolt(int no, Vector3 at, Vector3 speed, Color color, float size, float fall, float life, bool woven) => Fx.Fly(no, at, speed, color, size, life, fall, woven);
 
     [Rpc(CallLocal = true)]
     private void ShowBoltGone(int no) => Fx.Land(no);
 
     [Rpc(CallLocal = true, TransferMode = MultiplayerPeer.TransferModeEnum.Unreliable)]
-    private void ShowBlast(Vector3 at, float radius, Color color) => Fx.Blast(at, radius, color);
+    internal void ShowBlast(Vector3 at, float radius, Color color) => Fx.Blast(at, radius, color);
 }

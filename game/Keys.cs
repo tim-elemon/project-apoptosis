@@ -21,8 +21,12 @@ public static class Keys
         Add("aim", Of(MouseButton.Right), Of(JoyAxis.TriggerLeft, 1));
         Add("reload", Of(Key.R), Of(JoyButton.X));
         Add("ability", Of(Key.F), Of(JoyButton.Y));
-        Add("previous", Of(JoyButton.LeftShoulder));
-        Add("next", Of(JoyButton.RightShoulder));
+        Add("ultimate", Of(Key.Q), Of(JoyButton.RightStick));
+        Add("slot1", Of(Key.Key1));
+        Add("slot2", Of(Key.Key2));
+        Add("slot3", Of(Key.Key3));
+        Add("previous", Of(MouseButton.WheelUp), Of(JoyButton.LeftShoulder));
+        Add("next", Of(MouseButton.WheelDown), Of(JoyButton.RightShoulder));
         Add("dash", Of(Key.Shift), Of(JoyButton.LeftStick));
     }
 
