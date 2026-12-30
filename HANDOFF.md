@@ -13,10 +13,11 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 | `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `moves/` (recorded runs, see section 5), `still_*.jpg` (three views to match light against). `assets/world/` holds every part of every place |
 
 ## 2. Commands (from WSL, in the project folder)
-- `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, bots that try to get stuck, a whole fight, and two games that join each other. No commit without it.
+- `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, bots that try to get stuck, a whole fight, every card, perk and ultimate, and two games that join each other. No commit without it.
 - `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
 - A picture from a fixed spot: `bash tools/shoot.sh res://game/practice/practice.tscn name 2 1338x495 -- still=1 clean=1 eye=0,10.49,36.5 at=0,10.3,60` is the view of `docs/reference/still_start.jpg`. `still_organ`: eye 70,30,100 at 0,12,0. `still_far`: eye -20,22,40 at -200,60,60. Lungs and liver (`still_lungs_*`, `still_liver_*`): the same, but `start` is eye 0,14,36.5 at 0,13.8,60.
 - For pictures of a fight: `start=waves|practice|join|menu`, `stage=lungs`, `bed=hard`, `hud=1`, `enemies=3` or `enemies=EColi,Candida`, `kill=0.12` (all enemies die that many seconds before the picture), `organ=0.15` (what is left of the organ, 4 s after the start), `press=ability`, `harm=60` (hurt), `harm=500` (dead), `end=1` (lost), `sheet=1` (all effects in a row, against `docs/reference/effects_sheet.jpg`). A host for a second picture: `open=1`.
+- Classes in pictures: `class=BCell perks=perfect_match cards=isotype_switch marks=EColi press=ultimate ago=1` (pressed one second before it), `start=waves deal=1` opens the card choice. Tries of single cards: `res://game/dev/card_test.tscn -- only=fever,swallow`.
 - One recorded run, line by line: `$GODOT --headless --path $WIN res://game/dev/move_test.tscn -- move=walls`. More bots or other luck: `bots=300 seed=5`.
 - Speed without the limit of the screen: add `fps=1` to a picture; it prints the average over five seconds and the slowest frame. On an RTX 3060 at 1080p (2026-12-30): with 60 enemies 402 fps in the heart, 415 in the lungs, 398 in the liver (slowest frame 10 ms).
 - Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
@@ -29,12 +30,14 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 ## 3. State
 Phases 0 (groundwork), 1 (the rules, in `rules/`) and 2 (first playable version) are finished and approved by the user (2026-12-30). Phase 3 is built and passed review; the user plays it next: lungs and liver, all twelve kinds of enemies, bolts, bursts, charges and buds, fifteen waves, organ and bed to choose in the start menu, the doctors with captions and the defibrillator.
 - `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
-- Objectives are skipped and there are no cards yet. Phases 4 and 6 end that.
+- Phase 4 is built: all classes, eight guns, 46 cards, 23 perks, 12 ultimates. Each class has its own file `game/match/<Class>Kit.cs` for what only it can do; `Kit.cs` lists what a kit may change. `game/fx/Acts.cs` shows what kits do, `game/fx/ZoneLook.cs` draws traps, nets and turrets.
+- Objectives come in phase 6. Until then every one counts as won, so cards come after every third wave.
+- In practice `B` chooses class, perks and cards. `game/dev/CardTest.cs` tries every one of them and fails if a new card or perk has no check.
 - `rules/Doctors.cs` says when the doctors do what; `game/hud/Monitor.cs` shows and plays it.
 - `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
 - Not ported yet, because they belong to screens or light: `Comfort` (settings). `CueTimes` is not needed: every sound is a file of its own.
 - Left out for good, because nothing in Roblox used them: the old pull cone and its numbers, the flat steering, `ORGAN_NAME`, the hit result's `appliedTag`.
-Reference pictures of effects, objectives, the card choice and the end screens are not taken yet. Whoever builds one of them takes them first.
+Reference pictures of objectives and the end screens are not taken yet. Whoever builds one of them takes them first.
 
 ## 4. Differences from Roblox
 Everything that is not the same, on purpose or not yet.
@@ -48,7 +51,7 @@ Everything that is not the same, on purpose or not yet.
 | Every jump reaches its full height | Roblox's own character code (the Humanoid) sometimes eats part of it: a jump out of a slide uphill hardly leaves the ground, a hop after a deep landing gets about 60%. Nothing in the game asked for that, and in Godot there is no Humanoid |
 | You slide out of tight corners where Roblox holds you | The same Humanoid brakes on edges that are too steep |
 | Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
-| The practice room runs at 1.05 times the normal speed | The user's class level gives them that in Roblox, so the two compare fairly. A match will use the real level |
+| Practice and matches use class level 10 | Until progress is saved (phase 7), so that everything can be tried. `level=` on the command line changes it |
 | Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
 | Steps and landings sound damp | The user's wish: in Roblox they sound like concrete. They chose damp on 2026-12-30, without the small sinking tones ("pac-man"). `K` in practice compares three versions, and every WAV put into `sound_options/` (not in Git: bought sounds may not be shared) |
 | A teammate is a faceted cell in their class's colour with a dark nucleus | Decided: no Roblox avatars |
@@ -59,6 +62,7 @@ Everything that is not the same, on purpose or not yet.
 | Joining only works on the same PC | Codes over the internet come in phase 9 |
 | The DNA knots of enemies shine, but without a halo | With one, an enemy at your face turned the screen white |
 | The droplets' shine is missing | Small; later with the polish |
+| A Giant Cell is larger to look at and looks from higher up, but bumps into walls at its usual size | So that growing never gets you stuck |
 | The whole border drawing is shown | Roblox rejected its left half |
 
 The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
@@ -147,6 +151,9 @@ Not decided yet:
 - **An object that is created but never put into the scene is reported as a leak** when the game quits. Create it when it is needed.
 - **`GetNode` paths must be the same on both screens** or no message arrives: the host and the guest need the same scene at the same place.
 - **Test rounding with a tolerance.** `Assert.Equal(a, b, 5)` rounds both sides first and fails when a value lies on the edge.
+
+- In a test, free the bodies you add. A teammate left standing caught every later shot, and forty checks failed for that one reason.
+- Look at the time and what the ray hit before changing the game: nearly every failure of the first card test was the test's own (two enemies in one spot, a lane without a wall at its end, acid reaching the enemy behind).
 
 ### Still true from Roblox
 - **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
