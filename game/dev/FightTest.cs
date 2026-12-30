@@ -169,6 +169,67 @@ public partial class FightTest : Node3D
         Check(from.DistanceTo(me.Body.GlobalPosition) > from.DistanceTo(wall) - 16, $"flew {from.DistanceTo(me.Body.GlobalPosition):0} of {from.DistanceTo(wall):0} studs along the hook");
         await Until(() => _match.Enemies.Exists(e => e.OnHook), 1);
         Check(_match.Enemies.Exists(e => e.OnHook), $"on arrival {_match.Enemies.Count(e => e.OnHook)} enemies are hooked too");
+        await Kinds(me);
         await Waves(me);
+    }
+
+    // What the special enemies do, one after the other, above the player's head where nothing is in the way.
+    private async Task Kinds(Fighter me)
+    {
+        async Task<Enemy> Come(string id, Vector3 off)
+        {
+            while (_match.Enemies.Count > 0)
+                _match.ReachOrgan(_match.Enemies[^1], 0);
+            _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
+            me.Hp = Fighter.MaxHp;
+            me.AbilityReadyAt = 0;
+            await Steps(0.3);
+            var one = _match.Spawn(id, me.Body.GlobalPosition + off);
+            await Steps(0.02);
+            return one;
+        }
+
+        var foe = await Come("EColi", new Vector3(0, 20, 35));
+        await Until(() => me.Hp < Fighter.MaxHp, 6);
+        Check(me.Hp < Fighter.MaxHp && foe.At.DistanceTo(me.Body.GlobalPosition) > 25, $"E. coli hits from {foe.At.DistanceTo(me.Body.GlobalPosition):0} studs away for {Fighter.MaxHp - me.Hp:0.0}");
+
+        foe = await Come("Aspergillus", new Vector3(0, 11, 0));
+        var other = _match.Spawn("Staphylococcus", foe.At + Vector3.Up * 12);
+        var waited = await Until(() => me.Hp < Fighter.MaxHp, 3);
+        Check(waited is > 0.5 and < 1.2 && other.Hp == other.MaxHp && !_match.Enemies.Contains(foe), $"Aspergillus bursts after {waited:0.00} s: {Fighter.MaxHp - me.Hp:0} harm to me, none to its neighbour");
+
+        foe = await Come("Aspergillus", new Vector3(0, 30, 0));
+        other = _match.Spawn("Staphylococcus", foe.At + Vector3.Up * 12);
+        await Steps(0.02);
+        foe.Hp = 1;
+        await Until(() => me.ReloadUntil == 0, 3);
+        await Steps(me.FireCooldown);
+        _match.Fire(me.Face, foe.Middle - me.Face);
+        Check(foe.Hp == 0 && other.Hp <= other.MaxHp - Tuning.Enemies.BurstHarm && me.Hp == Fighter.MaxHp, $"shot in time it hurts its neighbour for {other.MaxHp - other.Hp:0}, not me");
+
+        foe = await Come("Candida", new Vector3(0, 14, 0));
+        foe.Hp = 1;
+        await Steps(me.FireCooldown);
+        _match.Fire(me.Face, foe.Middle - me.Face);
+        Check(_match.Enemies.Count(e => e.Def.Id == "CandidaBud") == 2, "a dead Candida leaves two buds");
+        foe = await Come("Candida", new Vector3(0, 14, 0));
+        _match.ReachOrgan(foe, 0);
+        Check(_match.Enemies.Count == 0, "and none if it reached the organ");
+
+        foe = await Come("Trypanosoma", new Vector3(0, 45, 0));
+        var (fastest, at) = (0f, foe.At);
+        await Until(() =>
+        {
+            fastest = Math.Max(fastest, foe.At.DistanceTo(at) * 120);
+            at = foe.At;
+            return fastest > 80;
+        }, 2);
+        Check(fastest is > 80 and < 100, $"Trypanosoma charges at {fastest:0}");
+
+        foe = await Come("TumorCell", new Vector3(0, 30, 0));
+        at = foe.At;
+        await Steps(1);
+        Check(foe.At == at, "a tumor cell stays where it is");
+        _match.ReachOrgan(foe, 0);
     }
 }

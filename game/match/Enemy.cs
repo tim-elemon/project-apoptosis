@@ -4,6 +4,7 @@ using System.Linq;
 using Apoptosis.Rules;
 using Godot;
 using EnemyDef = Apoptosis.Rules.Enemy;
+using T = Apoptosis.Rules.Tuning.Enemies;
 
 namespace Apoptosis;
 
@@ -36,7 +37,10 @@ public partial class Enemy : Node3D
     public double? HookedAt { get; private set; }
     public bool OnHook { get; private set; } // on the rope, or stunned in front of whoever pulled it in
 
-    private double _hookUntil, _lastBite, _phase = GD.RandRange(0, Math.Tau), _bittenAt = -1, _checkedAt, _now;
+    private double _hookUntil, _lastBite, _phase = GD.RandRange(0, Math.Tau), _bittenAt = -1, _checkedAt, _now, _chargeAt = -100;
+    private double? _burstAt; // it swells until then
+    private bool _spat; // its last attack was a shot, or the start of a charge: it draws back
+    private Vector3 _chargeWay;
     private bool _hookArrived;
     private int _hookSide, _stuck;
     private readonly int _height = GD.RandRange(0, 18); // how high it likes to swim
@@ -92,7 +96,7 @@ public partial class Enemy : Node3D
             if (!Hulls.TryGetValue(key, out var hull))
                 Hulls[key] = hull = new ConvexPolygonShape3D { Points = [.. part.Mesh.CreateConvexShape().Points.Select(p => part.Transform * p)] };
             body.AddChild(new CollisionShape3D { Shape = hull });
-            if (part.Name.ToString().Contains("tail"))
+            if (part.Name.ToString().Contains("tail") || part.Name == "flagellum")
             {
                 var middle = (part.Transform * part.GetAabb()).GetCenter();
                 // Two tails kick in turn.
@@ -140,15 +144,41 @@ public partial class Enemy : Node3D
         }
         var prey = match.Prey(this);
         var goal = prey?.Body.GlobalPosition ?? match.Arena.Organ;
+        var near = prey == null ? float.PositiveInfinity : At.DistanceTo(goal);
+        if (Def.Trait == Trait.Burst)
+        {
+            if (_burstAt == null && near <= T.BurstReach)
+                _burstAt = now + T.BurstFuse;
+            if (now >= _burstAt)
+            {
+                match.Burst(this);
+                return;
+            }
+        }
+        else if (Def.Trait == Trait.Charge)
+        {
+            if (!rooted && near <= T.ChargeReach && now - _chargeAt >= T.ChargeWait)
+                (_chargeAt, _bittenAt, _spat) = (now, now, true);
+            if (now - _chargeAt < T.ChargeAim && prey != null)
+                _chargeWay = (goal - At).Normalized();
+        }
         if (!rooted)
             Swim(match, goal, prey != null, (float)dt, now, slowed);
         Pose(rooted);
 
-        if (prey != null && At.DistanceTo(prey.Body.GlobalPosition) <= 9.5f)
+        if (Def.AttackKind == AttackKind.Ranged && At.DistanceTo(goal) <= Def.RangedRange)
         {
             if (now - _lastBite >= Def.AttackCooldown)
             {
-                _lastBite = _bittenAt = now;
+                (_lastBite, _bittenAt, _spat) = (now, now, true);
+                match.Spit(this, goal);
+            }
+        }
+        else if (prey != null && At.DistanceTo(prey.Body.GlobalPosition) <= 9.5f)
+        {
+            if (now - _lastBite >= Def.AttackCooldown)
+            {
+                (_lastBite, _bittenAt, _spat) = (now, now, false);
                 match.Hurt(prey, Def.PlayerDamage * _level.Harm, At);
             }
         }
@@ -168,7 +198,7 @@ public partial class Enemy : Node3D
     public void Write(Span<float> row)
     {
         var turn = Facing.W < 0 ? -Facing : Facing; // so that W need not be sent
-        var state = (RootUntil > _now ? 1 : 0) + (SlowUntil > _now ? 2 : 0) + (OnHook ? 4 : 0) + (_now - _bittenAt < 0.12 ? 8 : 0);
+        var state = (RootUntil > _now ? 1 : 0) + (SlowUntil > _now ? 2 : 0) + (OnHook ? 4 : 0) + (_now - _bittenAt < 0.12 ? 8 : 0) + (_spat ? 16 : 0) + (_burstAt != null ? 32 : 0);
         (row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8]) = (No, At.X, At.Y, At.Z, turn.X, turn.Y, turn.Z, (float)Hp, state);
     }
 
@@ -183,6 +213,9 @@ public partial class Enemy : Node3D
         RootUntil = (state & 1) != 0 ? _now + every * 3 : 0;
         SlowUntil = (state & 2) != 0 ? _now + every * 3 : 0;
         OnHook = (state & 4) != 0;
+        _spat = (state & 16) != 0;
+        if ((state & 32) != 0)
+            _burstAt ??= _now + T.BurstFuse;
         if ((state & 8) != 0 && _now - _bittenAt > 0.3)
             _bittenAt = _now;
     }
@@ -231,10 +264,12 @@ public partial class Enemy : Node3D
         return true;
     }
 
-    // Burst, charge and shooting come with the enemies that do it.
     private void Swim(Match match, Vector3 goal, bool hunting, float dt, double now, bool slowed)
     {
-        var speed = Def.Speed * _level.Speed * (0.86 + 0.22 * Math.Sin(now * 3.8 + _phase));
+        // A tumor cell never swims, it only turns.
+        var aiming = _burstAt != null || now - _chargeAt < T.ChargeAim || Def.Speed == 0;
+        var charging = !aiming && now - _chargeAt < T.ChargeAim + T.ChargeTime;
+        var speed = charging ? T.ChargeSpeed : Def.Speed * _level.Speed * (0.86 + 0.22 * Math.Sin(now * 3.8 + _phase));
         if (slowed)
             speed *= SlowFactor;
         else
@@ -244,9 +279,12 @@ public partial class Enemy : Node3D
             speed *= Tuning.Waves.FarSpeed;
         var height = hunting ? goal.Y + 2.2f : goal.Y + Math.Clamp(flat * 0.25f, 0, _height);
         var way = new Vector3(goal.X - At.X, height - At.Y, goal.Z - At.Z);
-        if (At.DistanceTo(goal) <= (hunting ? Tuning.Enemies.BiteFrom : 3.2) || way.Length() <= 3.2f)
+        if (charging)
+            way = _chargeWay * 40; // straight on, even past the player
+        var stop = Def.AttackKind == AttackKind.Ranged ? Def.RangedRange * 0.65 : hunting ? T.BiteFrom : 3.2;
+        if (aiming || !charging && (At.DistanceTo(goal) <= stop || way.Length() <= 3.2f))
         {
-            // Close enough. Standing still on purpose is not being stuck.
+            // Close enough, or aiming. Standing still on purpose is not being stuck.
             (_checked, _checkedAt) = (At, now);
             if (At.DistanceTo(goal) > 0.1f)
                 Facing = Facing.Slerp(Look(goal - At), Math.Min(1, dt * 8));
@@ -306,7 +344,13 @@ public partial class Enemy : Node3D
         if (age is >= 0 and < 1)
         {
             var lunge = (float)Math.Sin(age * Math.PI);
-            at *= new Transform3D(new Basis(Vector3.Right, -lunge * 0.24f), new Vector3(0, lunge * 0.65f, -lunge * 2.2f));
+            at *= _spat ? new Transform3D(new Basis(Vector3.Right, lunge * 0.16f), new Vector3(0, 0, lunge * 1.45f))
+                : new Transform3D(new Basis(Vector3.Right, -lunge * 0.24f), new Vector3(0, lunge * 0.65f, -lunge * 2.2f));
+        }
+        if (_burstAt is { } then) // swells and trembles until it goes off
+        {
+            var full = (float)Math.Clamp(1 - (then - _now) / T.BurstFuse, 0, 1);
+            at *= new Transform3D(new Basis(Vector3.Back, Mathf.Sin(Time.GetTicksMsec() * 0.06f) * 0.12f * full).Scaled(Vector3.One * (1 + 0.45f * full)), Vector3.Zero);
         }
         _picture.GlobalTransform = at;
         var far = rooted ? 0.1f : 0.2f;

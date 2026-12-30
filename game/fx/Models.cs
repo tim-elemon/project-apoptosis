@@ -14,6 +14,15 @@ public static class Models
         ["StaphModel"] = ("staph", 3.17f, new(-0.04f, -1.82f, -0.25f)),
         ["StrepModel"] = ("streptococcus", 2.34f, new(-0.03f, -1.32f, -0.46f)),
         ["SalmonellaModel"] = ("salmonella", 2.625f, new(0, -1.45f, 0)),
+        ["EColiModel"] = ("bacterium", 2.61f, new(0, -1.43f, 0)),
+        ["KlebsiellaModel"] = ("klebsiella", 2.81f, new(0, -1.52f, 0)),
+        ["TuberculosisModel"] = ("tuberculosis", 2.8f, new(-0.03f, -1.54f, 0.04f)),
+        ["InfluenzaModel"] = ("influenza", 3, new(0, -1.65f, 0)),
+        ["AspergillusModel"] = ("aspergillus", 3, new(0, -1.65f, 0)),
+        ["EntamoebaModel"] = ("entamoeba", 3, new(0, -1.65f, 0)),
+        ["CandidaModel"] = ("candida", 3, new(0, -1.65f, 0)),
+        ["TrypanosomaModel"] = ("trypanosoma", 3, new(0, -1.65f, 0)),
+        ["TumorModel"] = ("tumor", 2.25f, new(-0.02f, -1.62f, -0.09f)),
     };
 
     /// <summary>A pivot with the model's parts in it, each a MeshInstance3D by its own name.</summary>

@@ -19,11 +19,13 @@ public partial class Monitor : Control
     public Patients.Condition Condition { get; private set; }
     public double Beat { get; private set; } // counts heartbeats
     public Color Shade { get; private set; }
+    public string Said { get; private set; } = ""; // by the doctors
 
     private readonly Texture2D _beatImage = GD.Load<Texture2D>("res://assets/ui/trace_beat.png");
     private readonly StyleBoxFlat _screen = Ui.Box(Color.Color8(30, 12, 18, 230), 8, Ui.Ink with { A = 0.7f }, 1), _alive = Ui.Box(Colors.White, 8);
     private Label _left = null!, _bpm = null!, _unit = null!;
-    private double _share = 1, _shown = 1, _pulse = 72, _flash;
+    private double _share = 1, _shown = 1, _pulse = 72, _flash, _jolt, _silent;
+    private Doctors _doctors = new();
 
     public override void _Ready()
     {
@@ -37,7 +39,10 @@ public partial class Monitor : Control
     {
         var board = Match.Board;
         if (board.Phase == Phase.Testing || Match.Over)
+        {
+            (_doctors, _jolt, Said) = (new Doctors(), 0, "");
             return;
+        }
         var before = _share;
         _share = Math.Clamp(board.Organ / Math.Max(1, board.OrganMax), 0, 1);
         (_pulse, var wanted) = Patients.Vitals(_share);
@@ -61,12 +66,31 @@ public partial class Monitor : Control
         _shown += (_share - _shown) * Math.Min(1, delta * 14);
         _flash = Math.Max(0, _flash - delta / 0.35);
 
+        var fighting = board.Phase == Phase.Wave;
+        if (_doctors.Step(delta, fighting && Condition == Patients.Condition.Arrest, fighting) is { } cue)
+        {
+            if (cue == Doctors.Cue.Charge)
+                Sfx.Play("charge", 0.8 * Tuning.Patient.Doctors);
+            if (cue == Doctors.Cue.Shock)
+            {
+                Sfx.Play("shock", 1.3 * Tuning.Patient.Doctors);
+                _jolt = 1;
+            }
+            if (_doctors.Line(cue) is { } line && Tuning.Patient.Captions)
+                (Said, _silent) = ($"“{line}”", 1.9);
+        }
+        _silent -= delta;
+        if (_silent <= 0)
+            Said = "";
+        _jolt = Math.Max(0, _jolt - delta / 0.9);
+
         var was = Beat;
         Beat += delta * _pulse / 60;
         if (Math.Floor(Beat - Peak) > Math.Floor(was - Peak))
         {
             _bpm.Text = $"{Math.Round(_pulse + Math.Sin(Beat * 0.9) * 2)}";
-            Sfx.Play("beep", (0.1 + 0.4 * (1 - _share)) * Tuning.Patient.Monitor);
+            if (_jolt == 0) // a shock stops the heart for a moment
+                Sfx.Play("beep", (0.1 + 0.4 * (1 - _share)) * Tuning.Patient.Monitor);
         }
         _left.Text = $"{Math.Ceiling(_share * 100)}%";
         _bpm.AddThemeColorOverride("font_color", Shade);
@@ -84,13 +108,16 @@ public partial class Monitor : Control
             return;
         _alive.BgColor = Shade.Lerp(Colors.White, (float)_flash) with { A = Mathf.Lerp(0.22f, 0.9f, (float)_flash) };
         DrawStyleBox(_alive, new Rect2(0, 0, edge, Tall));
+        // A shock makes the trace jump, from its flat line and cut off at the frame.
+        var tall = Tall * (1 + 1.6f * (float)_jolt);
+        var above = (tall - Tall) * Line / tall * _beatImage.GetHeight();
         // The newest beat comes in at the end of what is left.
         var per = _beatImage.GetSize() / new Vector2(Tile, Tall);
         for (var x = -(float)Mathf.PosMod(Beat - edge / Tile, 1) * Tile; x < edge; x += Tile)
         {
             var (from, to) = (Math.Max(x, 0), Math.Min(x + Tile, edge));
             if (to > from)
-                DrawTextureRectRegion(_beatImage, new Rect2(from, 0, to - from, Tall), new Rect2((from - x) * per.X, 0, (to - from) * per.X, _beatImage.GetHeight()), Shade);
+                DrawTextureRectRegion(_beatImage, new Rect2(from, 0, to - from, Tall), new Rect2((from - x) * per.X, above, (to - from) * per.X, _beatImage.GetHeight() * Tall / tall), Shade);
         }
     }
 }

@@ -52,7 +52,7 @@ public partial class Match
             return;
         }
         Multiplayer.MultiplayerPeer = peer;
-        _knock = () => RpcId(Host, nameof(AskIn), Version, classId, level);
+        _knock = () => RpcId(Host, nameof(AskIn), Version, classId, level, Arena.StageId, Level.Id);
         Multiplayer.ConnectedToServer += _knock;
         Multiplayer.ConnectionFailed += NobodyThere;
         Multiplayer.ServerDisconnected += HostGone;
@@ -95,7 +95,7 @@ public partial class Match
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer)]
-    private void AskIn(string version, string classId, int level)
+    private void AskIn(string version, string classId, int level, string stage, string bed)
     {
         var id = Multiplayer.GetRemoteSenderId();
         if (!Multiplayer.IsServer() || Fighters.ContainsKey(id))
@@ -103,6 +103,11 @@ public partial class Match
         if (version != Version || Classes.Roster.All(c => c.Id != classId))
         {
             RpcId(id, nameof(ShowRefused), $"The host plays version {Version}, you play {version}. Both need the same one.");
+            return;
+        }
+        if (stage != Arena.StageId || bed != Level.Id)
+        {
+            RpcId(id, nameof(ShowElsewhere), Arena.StageId, Level.Id);
             return;
         }
         // Everybody hears of the new one, and the new one of everybody and everything.
@@ -129,6 +134,12 @@ public partial class Match
         AddChild(mate);
         Join(id, mate, classId, level);
     }
+
+    /// <summary>The match is in another organ or bed: go there and ask again.</summary>
+    public event Action<string, string>? Elsewhere;
+
+    [Rpc]
+    private void ShowElsewhere(string stage, string bed) => Elsewhere?.Invoke(stage, bed);
 
     [Rpc]
     private void ShowRefused(string why) => Lost?.Invoke(why);

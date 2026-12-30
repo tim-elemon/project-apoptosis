@@ -15,16 +15,12 @@ public partial class Match
     private const double BetweenWaves = 2.2;
     private const double AllHere = 3; // seconds from the last arrival to the first wave
 
-    /// <summary>Only these are built so far; others are replaced. shortcut: until phase 6 brings the rest.</summary>
-    private static readonly string[] Built = ["Staphylococcus", "Streptococcus", "Salmonella"];
-
     /// <summary>How many waves to play; 0 for none, to practise.</summary>
     public int Waves { get; set; }
     public Board Board { get; private set; } = new(Phase.Testing, 0, 0, 1, 1, 0, 0, "");
 
     private WaveState _state = new(1);
     private double _untilWave, _untilSpawn, _mended, _healed;
-    private int _substitute;
 
     public bool Over => Board.Phase is Phase.Victory or Phase.Defeat;
 
@@ -63,6 +59,9 @@ public partial class Match
             Rpc(nameof(ShowGone), Enemies[^1].No);
         foreach (var f in Fighters.Values)
             f.ReelAt = null;
+        foreach (var bolt in _bolts)
+            Rpc(nameof(ShowBoltGone), bolt.No);
+        _bolts.Clear();
     }
 
     private void RunWaves(double dt)
@@ -110,9 +109,12 @@ public partial class Match
             _state.Phase == Phase.Waiting ? (int)Math.Ceiling(Math.Max(0, _untilWave)) : 0, _state.LastOrganAttackerId ?? "");
         if (board != Board)
             SendBoard(board, 0);
-        if (Over && Enemies.Count > 0)
+        if (Over && Enemies.Count + _bolts.Count > 0)
             Clear();
     }
+
+    /// <summary>For pictures and tests: leaves this share of the organ's health.</summary>
+    public void Wound(double share) => _state.DamageOrgan(Math.Max(0, _state.OrganHp - _state.OrganMaxHp * share));
 
     private void SendBoard(Board b, int to) => RpcId(to, nameof(ShowBoard), (int)b.Phase, b.Wave, b.Total, b.Organ, b.OrganMax, b.Left, b.Timer, b.Killer);
 
@@ -129,14 +131,12 @@ public partial class Match
             return;
         var hole = FreeHole();
         var pack = Rules.Enemies.All[id].Pack ?? 1;
-        Spawn(Stand(id), hole);
+        Spawn(id, hole);
         // The rest follow while there is room. Those that had to wait come later on their own.
         for (var i = 1; i < pack && _state.RemainingSpawns.TryPeek(out var next) && next == id && _state.PopSpawn() != null; i++)
-            Spawn(Stand(id), hole + new Vector3(0, (i + 1) % 2 * 4, -5).Rotated(Vector3.Up, (i + 1) * Mathf.Tau / pack));
+            Spawn(id, hole + new Vector3(0, (i + 1) % 2 * 4, -5).Rotated(Vector3.Up, (i + 1) * Mathf.Tau / pack));
         _untilSpawn = _state.SpawnInterval;
     }
-
-    private string Stand(string id) => Built.Contains(id) ? id : Built[_substitute++ % Built.Length];
 
     // On the ground as it is right now, spread out, never inside the moving flesh.
     private void Revive(Fighter f)

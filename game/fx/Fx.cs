@@ -100,6 +100,15 @@ public partial class Fx : Node3D
         public float Width, Bend, BendBack, Age, Life;
     }
 
+    // Something that flies straight on until it lands or its time is up.
+    private struct Glob
+    {
+        public int No;
+        public Vector3 At, Speed;
+        public Color Color;
+        public float Size, Age, Life, Drip;
+    }
+
     private const float GibLight = 1.6f; // as bright as Roblox shows them
 
     private static Fx? _here;
@@ -109,6 +118,7 @@ public partial class Fx : Node3D
     private readonly List<Streak> _streaks = [];
     private readonly List<Gib> _gibs = [];
     private readonly List<Lash> _lashes = [];
+    private readonly List<Glob> _globs = [];
     private readonly Dictionary<string, Cloud> _flesh = [];
     private readonly ImmediateMesh _strands = new();
     private Cloud _splatCloud = null!, _ringCloud = null!, _streakCloud = null!;
@@ -125,14 +135,14 @@ public partial class Fx : Node3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-        }, 200);
+        }, 400);
         foreach (var kind in new[] { "chunk", "shred", "nucleoid" })
         {
             var prop = Models.Prop(kind);
             using var painted = (BaseMaterial3D)prop.Mesh.SurfaceGetMaterial(0);
             var material = (BaseMaterial3D)painted.Duplicate();
             material.VertexColorUseAsAlbedo = true;
-            _flesh[kind] = new Cloud(this, prop.Mesh, material, MostGibs);
+            _flesh[kind] = new Cloud(this, prop.Mesh, material, MostGibs + 60);
             prop.Free();
         }
         using var strand = GD.Load<Texture2D>("res://assets/textures/fx_strand.png");
@@ -271,6 +281,30 @@ public partial class Fx : Node3D
             OpenRing(at, Gold, 3.2f, 0.22f);
     }
 
+    public static void Fly(int no, Vector3 at, Vector3 speed, Color color, float size, float life) =>
+        _here?._globs.Add(new Glob { No = no, At = at, Speed = speed, Color = color, Size = size, Life = life });
+
+    public static void Land(int no) => _here?._globs.RemoveAll(g => g.No == no);
+
+    /// <summary>A burst that reaches that many studs. A large one shows how far with a thin bubble.</summary>
+    public static void Blast(Vector3 at, float radius, Color color)
+    {
+        OpenRing(at, color, radius, 0.34f);
+        Splats(at, color, Math.Clamp(radius, 4, 14), 0.8f + radius * 0.09f, radius * 4);
+        if (radius <= 6 || _here is not { } fx)
+            return;
+        Flash(at, color, radius * 2, 0.3f);
+        var ball = Skin(color);
+        ball.Position = at;
+        ball.Scale = Vector3.One * radius * 0.5f;
+        fx.AddChild(ball);
+        var grow = ball.CreateTween().SetParallel();
+        grow.TweenProperty(ball, "scale", Vector3.One * radius * 2, 0.4).SetTrans(Tween.TransitionType.Quint).SetEase(Tween.EaseType.Out);
+        grow.TweenMethod(Callable.From((float clear) => ball.SetInstanceShaderParameter("color", Numbers(color with { A = 1 - clear }))), 0f, 1f, 0.4)
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
+        grow.Chain().TweenCallback(Callable.From(ball.QueueFree));
+    }
+
     public static void Death(Vector3 at, Color color, float scale)
     {
         OpenRing(at, color.Lerp(Colors.White, 0.35f), 4.6f * scale, 0.36f);
@@ -338,6 +372,33 @@ public partial class Fx : Node3D
             _gibs[i] = g;
             var size = g.Size * (g.Age > 0.55f ? Math.Max(0.05f, 1 - (g.Age - 0.55f) / 0.45f) : 1);
             _flesh[g.Kind].Add(g.Turn.Scaled(Vector3.One * size), g.At, g.Color);
+        }
+        for (var i = _globs.Count - 1; i >= 0; i--)
+        {
+            var g = _globs[i];
+            g.Age += dt / g.Life;
+            if (Gone(_globs, i, g.Age))
+                continue;
+            g.At += g.Speed * dt;
+            g.Drip += dt * 22;
+            if (g.Drip >= 1)
+            {
+                g.Drip--;
+                _splats.Add(new Splat { At = g.At, Color = g.Color.SrgbToLinear(), Size = 0.8f, Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = 0.4f });
+            }
+            _globs[i] = g;
+            _flesh["chunk"].Add(Basis.Identity.Scaled(Vector3.One * g.Size), g.At, g.Color.SrgbToLinear() * GibLight);
+            // The tail of the last 0.28 s: thinner and clearer towards its end.
+            const int pieces = 6;
+            var length = g.Speed * Math.Min(g.Age * g.Life, 0.28f) / pieces;
+            if (length.IsZeroApprox())
+                continue;
+            for (var n = 0; n < pieces; n++)
+            {
+                var left = 1 - (n + 0.5f) / pieces;
+                var width = g.Size * 0.78f * left;
+                _streakCloud.Add(Facing(length) * Basis.Identity.Scaled(new Vector3(width, width, length.Length())), g.At - length * (n + 0.5f), _grade.Unfilmed(g.Color) with { A = 0.65f * left });
+            }
         }
         for (var i = _lashes.Count - 1; i >= 0; i--)
         {

@@ -20,7 +20,7 @@ public partial class Hud : CanvasLayer
     private readonly List<Panel> _dashes = [];
     private ColorRect _blur = null!, _shade = null!;
     private Panel _pill = null!, _badge = null!, _alert = null!, _dot = null!, _death = null!, _end = null!;
-    private Label _title = null!, _count = null!, _alertText = null!, _marker = null!, _cooldown = null!, _deathTimer = null!, _watching = null!, _endTitle = null!, _endText = null!;
+    private Label _title = null!, _count = null!, _alertText = null!, _caption = null!, _marker = null!, _cooldown = null!, _deathTimer = null!, _watching = null!, _endTitle = null!, _endText = null!;
     private Control _ability = null!, _hotbar = null!;
     private TextureRect _opening = null!;
     private Monitor _monitor = null!;
@@ -49,6 +49,8 @@ public partial class Hud : CanvasLayer
         _pill.AddChild(_monitor = new Monitor { Match = Match, Position = new Vector2(18, 34), Size = new Vector2(404, 40) });
         _alert = Ui.Plate(_all, new Rect2(0, 0, 330, 36), 14, Ui.Danger, drops: false);
         _alertText = Ui.Label(_alert, new Rect2(0, 0, 330, 36), 21, Ui.Text);
+        _caption = Ui.Label(_all, new Rect2(0, 0, 520, 22), 15, Color.Color8(214, 240, 246));
+        Ui.Outline(_caption);
 
         _all.AddChild(_ability = new Control { Size = new Vector2(156, 156), MouseFilter = Control.MouseFilterEnum.Ignore });
         _opening = Ui.Picture(_ability, new Rect2(0, 0, 156, 156), _ready);
@@ -125,6 +127,7 @@ public partial class Hud : CanvasLayer
         var middle = size.X / 2;
         _pill.Position = new Vector2(middle - 220, 18 + edge);
         _alert.Position = new Vector2(middle - 165, 108 + edge);
+        _caption.Position = new Vector2(middle - 260, 146 + edge);
         // Past the face in the border, or as close to it as the tiles in the middle allow.
         _ability.Position = new Vector2(Math.Max(22 + edge, Math.Min(size.X * 0.137f, middle - 336)), size.Y - 174 - edge);
         _hotbar.Position = new Vector2(middle - _hotbar.Size.X / 2, size.Y * 0.88f - 108);
@@ -186,6 +189,8 @@ public partial class Hud : CanvasLayer
         _count.Text = board.Phase == Phase.Waiting ? $"{board.Timer}s" : $"{board.Left}";
         var grave = _monitor.Condition is Patients.Condition.Critical or Patients.Condition.Arrest;
         _alert.Visible = grave && _pill.Visible;
+        _caption.Text = _monitor.Said;
+        _caption.Visible = _pill.Visible;
         _alertText.Text = _monitor.Condition == Patients.Condition.Arrest ? "CARDIAC ARREST" : "PATIENT CRITICAL";
         ((StyleBoxFlat)_pill.GetThemeStylebox("panel")).BorderColor = grave ? Ui.Danger : Ui.FleshBorder with { A = 0.82f };
         ((StyleBoxFlat)_alert.GetThemeStylebox("panel")).BgColor = Ui.Glass.Lerp(Ui.Danger, 0.35f + 0.5f * (float)Math.Exp(-Mathf.PosMod(_monitor.Beat - 0.4, 1) * 5)) with { A = 0.84f };

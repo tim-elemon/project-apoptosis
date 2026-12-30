@@ -7,18 +7,22 @@ using Godot;
 namespace Apoptosis;
 
 /// <summary>
-/// The heart to fight in, until there is a title screen and a lobby.
+/// An organ to fight in, until there is a title screen and a lobby.
 /// For pictures: start=waves, practice or join skips the menu, still=1 stops the arena, eye=x,y,z and at=x,y,z put a camera somewhere, clean=1 hides the text,
+/// stage=lungs, bed=hard and enemies=EColi,Candida choose the fight, organ=0.2 leaves that share of the organ's health,
 /// hold=forward,jump keeps keys down, press=ability presses one once, harm=60 hurts me, end=1 loses the match.
 /// </summary>
 public partial class Practice : Node3D
 {
     private const int Level = 4; // what the user's class level gives them in Roblox: 5% faster
-    private const int Waves = 5;
+    private const int Waves = 15;
 
     private static string _news = ""; // why the last match ended
 
-    private readonly Arena _arena = Arena.Create(Shoot.Arg("stage", "heart"));
+    private static string _stage = Shoot.Arg("stage", "heart"), _bed = Shoot.Arg("bed", "easy");
+    private static bool _again; // the host plays in another organ: go there and join
+
+    private readonly Arena _arena = Arena.Create(_stage);
     private Player _player = null!; // from the start of a match, as the text
     private Label _text = null!;
     private Match? _match;
@@ -34,10 +38,11 @@ public partial class Practice : Node3D
         AddChild(Fx.Create(_arena.StageId));
         AddChild(_menu = new CanvasLayer());
         var pictures = Shoot.Arg("shoot", "") != "";
-        if (Shoot.Arg("start", pictures ? "practice" : "") is { Length: > 0 } start)
+        if (Shoot.Arg("start", _again ? "join" : pictures ? "practice" : "") is { Length: > 0 } start)
             Start(start);
         else
             ShowMenu();
+        _again = false;
         if (Shoot.Arg("sheet", "") != "")
             AddChild(new Sheet());
         if (Shoot.Arg("press", "") is { Length: > 0 } press) // half a second before the picture, or as long as ago= says
@@ -66,11 +71,16 @@ public partial class Practice : Node3D
         var middle = new Control();
         _menu.AddChild(middle);
         middle.SetAnchorsPreset(Control.LayoutPreset.Center);
-        var plate = Ui.Plate(middle, new Rect2(-210, -190, 420, 380), 18);
+        var plate = Ui.Plate(middle, new Rect2(-210, -222, 420, 444), 18);
         Ui.Label(plate, new Rect2(20, 18, 380, 50), 34, Ui.Text, "PROJECT: APOPTOSIS");
         Ui.Label(plate, new Rect2(20, 66, 380, 24), 15, Ui.Gold, _news == "" ? "First playable version" : _news);
         var at = 104;
-        foreach (var (text, start) in new[] { ("DEFEND THE HEART", "waves"), ("JOIN A MATCH ON THIS PC", "join"), ("PRACTISE", "practice"), ("QUIT", "") })
+        // One button each that goes through the organs and the beds.
+        var beds = Rules.Difficulty.List;
+        Ui.Button(plate, new Rect2(60, at, 145, 52), Rules.Stages.GetById(_stage).ShortLabel, 18, () => Choose(Next(Rules.Stages.List, s => s.Id == _stage).Id, _bed));
+        Ui.Button(plate, new Rect2(215, at, 145, 52), beds.First(b => b.Id == _bed).Label, 18, () => Choose(_stage, Next(beds, b => b.Id == _bed).Id));
+        at += 64;
+        foreach (var (text, start) in new[] { ("DEFEND THE ORGAN", "waves"), ("JOIN A MATCH ON THIS PC", "join"), ("PRACTISE", "practice"), ("QUIT", "") })
         {
             Ui.Button(plate, new Rect2(60, at, 300, 52), text, 20, () =>
             {
@@ -85,6 +95,14 @@ public partial class Practice : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
     }
 
+    private static T Next<T>(T[] all, Predicate<T> now) => all[(Array.FindIndex(all, now) + 1) % all.Length];
+
+    private void Choose(string stage, string bed)
+    {
+        (_stage, _bed) = (stage, bed);
+        Callable.From(() => GetTree().ReloadCurrentScene()).CallDeferred();
+    }
+
     private void Start(string how)
     {
         foreach (var child in _menu.GetChildren())
@@ -92,7 +110,13 @@ public partial class Practice : Node3D
         _player = new Player { Name = "Player" };
         _text = new Label { Position = new Vector2(130, 190), Visible = Shoot.Arg("clean", "") == "" };
         var match = _match = Match.Create(_arena, how == "practice" ? 0 : Waves);
+        match.Level = Rules.Difficulty.Of(_stage, _bed);
         AddChild(match);
+        match.Elsewhere += (stage, bed) =>
+        {
+            _again = true;
+            Choose(stage, bed);
+        };
         match.Lost += why =>
         {
             _news = why;
@@ -128,8 +152,14 @@ public partial class Practice : Node3D
         match.Begin();
         if (Shoot.Arg("shoot", "") == "" && DisplayServer.GetName() != "headless")
             Input.MouseMode = Input.MouseModeEnum.Captured;
-        for (var i = Shoot.Arg("enemies", "0").ToInt(); i > 0; i--)
-            Pour();
+        var wanted = Shoot.Arg("enemies", "0");
+        if (!wanted.IsValidInt())
+            Line(wanted.Split(','));
+        else
+            for (var i = wanted.ToInt(); i > 0; i--)
+                Pour();
+        if (Shoot.Arg("organ", "") is { Length: > 0 } left) // once the first wave runs
+            GetTree().CreateTimer(4).Timeout += () => match.Wound(left.ToFloat());
         var screen = new CanvasLayer { Layer = 2 };
         AddChild(screen);
         _text.AddThemeFontSizeOverride("font_size", 16);
@@ -144,12 +174,19 @@ public partial class Practice : Node3D
         return new Vector3(p[0], p[1], p[2]);
     }
 
-    // One of each of the first three, close by.
+    // Three kinds, close by: the next three of this organ each time.
+    private int _poured;
     private void Pour()
     {
-        var side = _player.Body.GlobalPosition + new Vector3(0, 8, 0);
-        foreach (var (id, i) in new[] { "Staphylococcus", "Streptococcus", "Salmonella" }.Select((id, i) => (id, i)))
-            _match!.Spawn(id, side + new Vector3((i - 1) * 12, 0, 45));
+        var all = Rules.Stages.GetById(_stage).Enemies.Append("TumorCell").ToArray();
+        Line([.. Enumerable.Range(_poured, 3).Select(i => all[i % all.Length])]);
+        _poured += 3;
+    }
+
+    private void Line(string[] ids)
+    {
+        for (var i = 0; i < ids.Length; i++)
+            _match!.Spawn(ids[i], _player.Body.GlobalPosition + new Vector3((i - (ids.Length - 1) / 2f) * 12, 8, 45));
     }
 
     private void Restart() => _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);

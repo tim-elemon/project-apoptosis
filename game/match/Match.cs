@@ -17,7 +17,7 @@ public partial class Match : Node3D
     private const int Host = 1;
 
     public Arena Arena { get; private init; } = null!;
-    public Level Level { get; set; } = Difficulty.Of("heart");
+    public Level Level { get; set; } = Difficulty.Of("heart"); // the bed
     public Dictionary<int, Fighter> Fighters { get; } = [];
     public List<Enemy> Enemies { get; } = [];
     public Fighter? Me => Fighters.GetValueOrDefault(Multiplayer.GetUniqueId());
@@ -121,7 +121,14 @@ public partial class Match : Node3D
         if (enemy.Hp <= 0)
             return false; // an earlier pellet
         var hit = CombatMath.ResolveHit(mode, by.Owned, new Target(TargetKind.Enemy, enemy.SlowUntil > Now, weak));
-        enemy.Hp = Math.Max(0, enemy.Hp - hit.Damage);
+        return Harm(enemy, hit.Damage, by);
+    }
+
+    private bool Harm(Enemy enemy, double amount, Fighter by)
+    {
+        if (enemy.Hp <= 0)
+            return false;
+        enemy.Hp = Math.Max(0, enemy.Hp - amount);
         if (enemy.Hp > 0)
             return false;
         Remove(enemy);
@@ -129,6 +136,8 @@ public partial class Match : Node3D
         if (enemy.HookedBy == by && CombatMath.ShouldRefundHook(enemy.HookedAt, Now))
             by.AbilityReadyAt = Now;
         Sync(by);
+        if (enemy.Def.Trait == Trait.Burst) // shot in time, it takes its neighbours along
+            Blast(enemy.At, Tuning.Enemies.BurstRadius, Tuning.Enemies.BurstHarm, enemy.Color, by);
         return true;
     }
 
@@ -247,6 +256,7 @@ public partial class Match : Node3D
                     HookAround(me);
             }
         }
+        RunBolts(delta);
         for (var i = Enemies.Count - 1; i >= 0; i--)
             if (i < Enemies.Count) // one may take others along
                 Enemies[i].Step(this, delta, Now);
@@ -313,12 +323,20 @@ public partial class Match : Node3D
     {
         _state.DamageOrgan(damage, enemy.Def.Id);
         Rpc(nameof(ShowOrganHurt));
-        Remove(enemy);
+        Remove(enemy, true);
     }
 
-    private void Remove(Enemy enemy)
+    // `spent`: it did what it came for, so nothing is left of it to split.
+    private void Remove(Enemy enemy, bool spent = false)
     {
         Rpc(nameof(ShowDeath), enemy.No, enemy.Middle);
+        if (enemy.Def.Trait == Trait.Split && !spent)
+        {
+            var buds = Tuning.Enemies.Buds;
+            _state.OnEnemySplit(buds);
+            for (var i = 1; i <= buds; i++)
+                Spawn("CandidaBud", enemy.At + new Basis(enemy.Facing).X * 4 * (i % 2 * 2 - 1) * ((i + 1) / 2));
+        }
         _state.OnEnemyRemoved(Fighters.Keys);
         if (_state.Phase == Phase.Waiting)
             _untilWave = BetweenWaves;
