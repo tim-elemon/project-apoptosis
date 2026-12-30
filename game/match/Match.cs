@@ -124,7 +124,7 @@ public partial class Match : Node3D
         return Harm(enemy, hit.Damage, by);
     }
 
-    private bool Harm(Enemy enemy, double amount, Fighter by)
+    internal bool Harm(Enemy enemy, double amount, Fighter by)
     {
         if (enemy.Hp <= 0)
             return false;

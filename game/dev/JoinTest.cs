@@ -9,7 +9,7 @@ namespace Apoptosis;
 /// <summary>Two of these run at once: one hosts, the other (join=1) joins. Each checks that it sees the other and the same enemies. Run by tools/check.sh.</summary>
 public partial class JoinTest : Node3D
 {
-    private readonly Arena _arena = Arena.Create("heart");
+    private readonly Arena _arena = Arena.Create("liver");
     private readonly Player _player = new() { Name = "Player" };
     private readonly bool _joins = Shoot.Arg("join", "") != "";
     private Match _match = null!;
@@ -42,12 +42,29 @@ public partial class JoinTest : Node3D
         GetTree().Quit(_good ? 0 : 1);
     }
 
+    private async Task KnockAtTheWrongOrgan()
+    {
+        var heart = Arena.Create("heart");
+        AddChild(heart);
+        AddChild(_match = Match.Create(heart));
+        _match.Level = Difficulty.Of("heart", "easy");
+        var place = "";
+        _match.Elsewhere += (stage, bed) => place = $"{stage} {bed}";
+        _match.JoinAt("127.0.0.1", "NKT", 4);
+        Check(await Until(() => place != "", 30) && place == "liver hard", $"told where the host plays: {place}");
+        _match.Free();
+        heart.Free();
+    }
+
     private async Task Meet()
     {
         Keys.Register();
+        if (_joins)
+            await KnockAtTheWrongOrgan();
         AddChild(_arena);
-        AddChild(Fx.Create("heart"));
+        AddChild(Fx.Create("liver"));
         AddChild(_match = Match.Create(_arena));
+        _match.Level = Difficulty.Of("liver", "hard");
         var lost = "";
         _match.Lost += why => lost = why;
         if (_joins)
@@ -55,7 +72,12 @@ public partial class JoinTest : Node3D
         else
         {
             Check(_match.Open(), "the port is free");
-            Multiplayer.PeerConnected += _ => _match.Spawn("Staphylococcus", _arena.Organ + new Vector3(0, 60, 60)); // the guest hears of this one twice
+            var knocks = 0;
+            Multiplayer.PeerConnected += _ =>
+            {
+                if (++knocks == 2) // the first time they stand in the wrong organ
+                    _match.Spawn("Staphylococcus", _arena.Organ + new Vector3(0, 60, 60)); // the guest hears of this one twice
+            };
         }
         var me = _match.Join(Multiplayer.GetUniqueId(), _player.Body, "NKT", 4);
         _player.Match = _match;

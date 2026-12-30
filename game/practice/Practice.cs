@@ -38,7 +38,7 @@ public partial class Practice : Node3D
         AddChild(Fx.Create(_arena.StageId));
         AddChild(_menu = new CanvasLayer());
         var pictures = Shoot.Arg("shoot", "") != "";
-        if (Shoot.Arg("start", _again ? "join" : pictures ? "practice" : "") is { Length: > 0 } start)
+        if (Shoot.Arg("start", _again ? "join" : pictures ? "practice" : "") is { Length: > 0 } start && start != "menu")
             Start(start);
         else
             ShowMenu();
@@ -49,6 +49,8 @@ public partial class Practice : Node3D
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - Shoot.Arg("ago", "0.5").ToFloat()).Timeout += () => Input.ParseInputEvent(new InputEventAction { Action = press, Pressed = true });
         if (Shoot.Arg("harm", "") is { Length: > 0 } harm) // health I lose half a second before the picture
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - 0.5).Timeout += () => _match!.Hurt(_match.Me!, harm.ToFloat(), _arena.Organ);
+        if (Shoot.Arg("kill", "") is { Length: > 0 } kill) // seconds before the picture at which every enemy dies
+            GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - kill.ToFloat()).Timeout += () => _match!.Enemies.ToList().ForEach(e => _match.Harm(e, 1e6, _match.Me!));
         if (Shoot.Arg("end", "") != "") // the organ falls a second before it
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - 1).Timeout += () => _match!.ReachOrgan(_match.Spawn("Salmonella"), 1e6);
         foreach (var key in Shoot.Arg("hold", "").Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -70,7 +72,7 @@ public partial class Practice : Node3D
         camera.LookAtFromPosition(_arena.Organ + new Vector3(50, 30, 60), _arena.Organ);
         var middle = new Control();
         _menu.AddChild(middle);
-        middle.SetAnchorsPreset(Control.LayoutPreset.Center);
+        middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
         var plate = Ui.Plate(middle, new Rect2(-210, -222, 420, 444), 18);
         Ui.Label(plate, new Rect2(20, 18, 380, 50), 34, Ui.Text, "PROJECT: APOPTOSIS");
         Ui.Label(plate, new Rect2(20, 66, 380, 24), 15, Ui.Gold, _news == "" ? "First playable version" : _news);
