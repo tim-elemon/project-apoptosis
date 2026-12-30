@@ -1,5 +1,5 @@
 """Paints the inked effect sprites: ring, splat and strand. White where the game tints them, black ink, clear outside.
-Usage: python assets/textures/make_fx.py <output folder>     (needs numpy and pillow)
+Usage: python tools/art/textures/make_fx.py <output folder>     (needs numpy and pillow)
 """
 import sys
 from pathlib import Path

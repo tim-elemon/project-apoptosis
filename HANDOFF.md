@@ -51,6 +51,9 @@ The changes decided for later phases (lobby in first person, own title screen, t
 **Models**
 - **Half a turn:** Roblox parts are turned 180 degrees around y compared with the GLBs. Enemies and guns point to -z in the GLB, Godot's forward, and to +z in Roblox. A part with rotation 0 in the lobby or lab data needs the extra half turn.
 - **Factor from GLB to studs** (the asset only; an enemy's `sizeScale` in `WaveState` comes on top): Aspergillus, Candida, Entamoeba, Influenza, Trypanosoma 3.0, Staph 3.17, Klebsiella 2.81, Tuberculosis 2.80, Salmonella 2.625, `bacterium` (E. coli) 2.61, Strep 2.34, tumor 2.25; SMG 2.04, spray 1.90, Macrophage gun 1.84, mortar 1.705, Double Barrel 1.66, shotgun 1.65, Repeater 1.60, sniper 1.45, ammo glob 1.6; `fx_props`, `objective`, `lab_ally`, `villus` 1.0. `lab_scene` is 1:10, and its `dish_rim` is stretched to a height of 116.
+- **The GLB's origin is not the Roblox pivot.** After factor and half turn, move the model so that each part's middle is at its `at` in `model_sizes.txt`. `sizeScale` then scales around that pivot. The move in studs (x, y, z):
+  Aspergillus, Candida, Entamoeba, Influenza, Trypanosoma y -1.65; Staph 0.04, -1.82, 0.25; tumor 0.02, -1.62, 0.09; Tuberculosis 0.03, -1.54, -0.04; Klebsiella y -1.52; Salmonella y -1.45; E. coli y -1.43; Strep 0.03, -1.32, 0.46; SMG 0, -0.69, -0.21; Macrophage gun 0, -0.60, -0.03; spray 0, -0.59, -0.22; mortar 0, -0.48, 0.01; Double Barrel 0, 0, 0.20; Repeater 0, 0.07, 0.12; shotgun 0, -0.01, 0.05; sniper 0, 0.03, -0.03.
+  In `fx_props` and `objective`, place each part by its own middle.
 - Lab names differ: `eye_l`, `eye_r`, `foldB_*`, `foldC_*` in the GLB are `eye_left`, `eye_right` and three times `foldA_*` in the data. Match those by place.
 - A gun's `chamber` has a painted colour in the GLB. In Roblox it has none, and code gives it the colour of the ammo.
 - `lab_scene`, `lab_ally` and `antibody` are white: code colours them (`LabBuilder.luau`).

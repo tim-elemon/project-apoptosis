@@ -1,6 +1,6 @@
 """Bakes tiling normal, roughness and glow maps from each colour map, plus the light-shaft texture.
 
-Run from the repo root: python assets/textures/bake_pbr.py   (needs numpy and pillow)
+Run from the repo root: python tools/art/textures/bake_pbr.py   (needs numpy and pillow)
 """
 from multiprocessing import Pool
 from pathlib import Path

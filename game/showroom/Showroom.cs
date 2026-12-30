@@ -14,6 +14,11 @@ public partial class Showroom : Node3D
     {
         if (Shoot.Arg("model", "") is { Length: > 0 } only)
         {
+            if (!ResourceLoader.Exists($"res://assets/models/{only}.glb"))
+            {
+                GD.PushError("no such model: " + only);
+                return;
+            }
             var root = GD.Load<PackedScene>($"res://assets/models/{only}.glb").Instantiate();
             var parts = root.FindChildren("*", "MeshInstance3D", true, false);
             for (var i = 0; i < parts.Count; i++)
@@ -21,7 +26,7 @@ public partial class Showroom : Node3D
                 var part = (MeshInstance3D)parts[i];
                 part.Owner = null;
                 part.GetParent().RemoveChild(part);
-                Place(part, part.Name, new Vector3((i % 5 - 2) * 18, 18 - i / 5 * 17, 0), 13);
+                Place(part, part.Name, new Vector3((i % 5 - (Mathf.Min(parts.Count, 5) - 1) / 2f) * 18, 2 + ((parts.Count - 1) / 5 / 2f - i / 5) * 17, 0), 13);
             }
             root.Free();
             return;
@@ -40,7 +45,7 @@ public partial class Showroom : Node3D
         }
         var fonts = Files("res://assets/fonts", ".ttf");
         for (var i = 0; i < fonts.Length; i++)
-            AddChild(new Label3D { Text = fonts[i].GetFile() + " 0123", Font = GD.Load<Font>(fonts[i]), FontSize = 96, PixelSize = 0.012f, Position = new Vector3((i - 2) * 18, 25, 0) });
+            AddChild(new Label3D { Text = fonts[i].GetFile() + " 0123", Font = GD.Load<Font>(fonts[i]), FontSize = 72, PixelSize = 0.012f, Position = new Vector3((i - 2) * 18, 25, 0) });
         var sounds = Files("res://assets/audio", ".wav");
         var broken = sounds.Count(f => GD.Load<AudioStream>(f).GetLength() <= 0);
         GD.Print($"SHOWROOM {names.Length} models, {pictures.Length} pictures, {fonts.Length} fonts, {sounds.Length} sounds, {broken} without length");

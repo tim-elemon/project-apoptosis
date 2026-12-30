@@ -3,7 +3,7 @@
 The arena's own tissue textures are projected onto each sculpt and recoloured, so models and
 walls share one hand. The sculpts are low poly like the arena: every facet gets one flat tone of its own.
 
-    python assets/textures/bake_models.py <sculpt folder> <output folder> [model ...]
+    python tools/art/textures/bake_models.py <sculpt folder> <output folder> [model ...]
 
 Needs numpy, scipy and pillow. The sculpts are the .sculta files in assets/sculta, exported as GLB.
 """

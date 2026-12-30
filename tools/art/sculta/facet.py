@@ -1,6 +1,6 @@
 """Gives the sculpts their low poly finish: brings every part down to its number of triangles in B, with flat facets.
 Rewrites the "# Low poly" block at the end of the .sculta files and leaves GLBs and previews in the output folder.
-Usage: python3 assets/sculta/facet.py <output folder> [model...]     (then bake_models.py paints the GLBs)
+Usage: python3 tools/art/sculta/facet.py <output folder> [model...]     (then bake_models.py paints the GLBs)
 """
 import re,subprocess,sys
 from pathlib import Path

@@ -1,6 +1,6 @@
 # Phase 0: groundwork
 
-Status: ready-for-agent
+Status: done, reviewed twice (2026-12-29)
 
 Steps 1 to 10 of `../spec.md`. Done when the check runs clean and the showroom shows every model, texture and sound.
 
