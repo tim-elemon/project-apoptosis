@@ -36,7 +36,7 @@ public sealed class WaveState(int squadSize)
 	public HashSet<int> PendingPicks { get; } = [];
 	public double AdaptationTimer { get; private set; }
 	public string? LastOrganAttackerId { get; private set; }
-	public Level Level { get; private set; } = Difficulty.Of("heart");
+	public Level Level { get; set; } = Difficulty.Of("heart");
 	public ObjectiveState Objective { get; private set; } // of this wave
 
 	private static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
@@ -154,9 +154,11 @@ public sealed class WaveState(int squadSize)
 	{
 		if (Phase is Phase.Defeat or Phase.Victory or Phase.Testing)
 			return;
-		if (amount > 0 && !string.IsNullOrEmpty(attackerEnemyId))
+		if (!(amount > 0)) // also NaN, which would make the organ immortal
+			return;
+		if (!string.IsNullOrEmpty(attackerEnemyId))
 			LastOrganAttackerId = attackerEnemyId;
-		OrganHp = Math.Max(0, OrganHp - Math.Max(0, amount));
+		OrganHp = Math.Max(0, OrganHp - amount);
 		if (OrganHp == 0)
 		{
 			Phase = Phase.Defeat;
@@ -166,9 +168,9 @@ public sealed class WaveState(int squadSize)
 
 	public void HealOrgan(double amount)
 	{
-		if (Phase is Phase.Defeat or Phase.Victory)
+		if (Phase is Phase.Defeat or Phase.Victory || !(amount > 0))
 			return;
-		OrganHp = Math.Min(OrganMaxHp, OrganHp + Math.Max(0, amount));
+		OrganHp = Math.Min(OrganMaxHp, OrganHp + amount);
 	}
 
 	// The wave is over once everything is dead and its objective is won or lost. Only a won one brings adaptations.

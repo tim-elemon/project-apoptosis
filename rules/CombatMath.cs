@@ -145,8 +145,6 @@ public static class CombatMath
 	public const double NktSavageHeal = 12;
 	public const double NktSavageDuration = 2.5;
 
-	// Shots reach the server unevenly, so one may come a little early. Returns the time to store as the last
-	// shot, or nil when it is too soon. An early shot is stored at its due time, so the average rate holds.
 	public const double FireEarlyGrace = 0.06;
 
 	public const double BaseRespawnSeconds = 10;

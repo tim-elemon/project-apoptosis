@@ -43,6 +43,9 @@ public class ContentTests
 	{
 		var seen = new HashSet<string>();
 		foreach (var def in Classes.Roster)
+		{
+			var boosts = Progression.BonusOf(def.Id, 4);
+			Assert.Equal(1.05 * 1.1, boosts.Fire * boosts.Move * boosts.Reload, 1e-6);
 			foreach (var level in Progression.ChoiceLevels)
 			{
 				var options = Progression.Tracks[def.Id].Choices[level];
@@ -54,6 +57,7 @@ public class ContentTests
 					Assert.True(choice.Description.Length <= 100, $"{choice.Name}: too long for its card");
 				}
 			}
+		}
 	}
 
 	[Fact]

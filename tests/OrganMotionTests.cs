@@ -67,4 +67,13 @@ public class OrganMotionTests
 		Assert.True(OrganMotion.Pulse("heart", 0.25) > 0.99);
 		Assert.Equal(0, OrganMotion.Pulse("heart", 1.3));
 	}
+
+	[Fact]
+	public void Floor_layouts_stay_within_six_studs()
+	{
+		for (var x = -200; x <= 200; x += 10)
+			for (var z = -200; z <= 200; z += 10)
+				for (var layout = 2; layout <= 4; layout++)
+					Assert.InRange(OrganMotion.Relief(layout, x, z), -6, 6);
+	}
 }

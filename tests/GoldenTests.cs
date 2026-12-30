@@ -3,6 +3,7 @@ using System.Text.Json;
 namespace Apoptosis.Tests;
 
 // The proof that the rules are the original's: same tables, same answers.
+[Collection("Changes Tuning")]
 public class GoldenTests
 {
 	private static readonly JsonElement Tables = Golden.Load("tables");
@@ -141,6 +142,16 @@ public class GoldenTests
 		{
 			var (bpm, condition) = Patients.Vitals(N(q[0]));
 			return [bpm, condition];
+		},
+		["lineUps"] = q =>
+		{
+			var squad = q[2].GetInt32();
+			var st = new WaveState(squad);
+			st.SetStage(S(q[0]), S(q[1]));
+			var waves = new List<object?>();
+			while (st.StartNextWave(squad))
+				waves.Add(new object[] { st.MaxAlive, st.SpawnInterval, st.RemainingSpawns.CountBy(id => id).ToDictionary() });
+			return [.. waves];
 		},
 		["match"] = q => PlayMatch(q[0].GetInt32(), q[1]),
 	};

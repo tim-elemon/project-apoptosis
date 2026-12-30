@@ -1,5 +1,6 @@
 namespace Apoptosis.Tests;
 
+[Collection("Changes Tuning")]
 public class WaveStateTests
 {
 	private static void Drain(WaveState st, int[] players)
@@ -118,6 +119,7 @@ public class WaveStateTests
 	[Fact]
 	public void A_bigger_squad_faces_more_but_each_player_less()
 	{
+		var solo = new Dictionary<string, double>();
 		foreach (var stage in Stages.List)
 			foreach (var bed in Difficulty.List)
 			{
@@ -135,8 +137,11 @@ public class WaveStateTests
 					}
 					Assert.True(n > last * 1.2 && (squad == 1 || n / squad < last / (squad - 1)), $"{stage.Id} {bed.Id} {squad}: {n}");
 					last = n;
+					if (squad == 1)
+						solo[stage.Id + bed.Id] = n;
 				}
 			}
+		Assert.True(solo["lungseasy"] < 437 * 0.65 && solo["hearthard"] > solo["lungseasy"] * 1.8, "alone it starts gently and gets hard");
 	}
 
 	[Fact]
@@ -146,6 +151,31 @@ public class WaveStateTests
 		for (var n = 1; n <= Objectives.List.Length; n++)
 			Assert.True(used.Add(Objectives.Choose(used, (double)n / Objectives.List.Length)!.Id));
 		Assert.Null(Objectives.Choose(used, 0.5));
+	}
+
+	[Fact]
+	public void One_objective_can_be_tried_out_every_time()
+	{
+		Tuning.Objectives.Only = "plaque";
+		try
+		{
+			Assert.Equal("plaque", Objectives.Choose(new HashSet<string> { "plaque" }, 0)?.Id);
+		}
+		finally
+		{
+			Tuning.Objectives.Only = "";
+		}
+	}
+
+	[Fact]
+	public void Damage_that_is_no_number_does_nothing()
+	{
+		var st = new WaveState(1);
+		st.StartNextWave(1);
+		st.DamageOrgan(double.NaN, "EColi");
+		st.HealOrgan(double.NaN);
+		Assert.Equal(st.OrganMaxHp, st.OrganHp);
+		Assert.Null(st.LastOrganAttackerId);
 	}
 
 	[Fact]

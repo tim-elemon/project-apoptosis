@@ -175,7 +175,7 @@ public static class Tuning
 	public static class Objectives
 	{
 		public static int Every = 3; // waves
-		public static string Only = ""; // an id from Objectives.luau: always this one, to try it out
+		public static string Only = ""; // an id from Objectives.cs: always this one, to try it out
 		public static double Warn = 6; // the pause before such a wave
 		// While one is running and the wave has run out, this many enemies * keep coming. They give no DNA.
 		public static int Refill = 6;

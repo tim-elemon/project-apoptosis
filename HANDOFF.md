@@ -91,10 +91,10 @@ Not decided yet:
 - **A pipe hides a failed build.** `build | grep && fail` let code through that did not compile. Ask the program's own exit code.
 - **A window with a title bar is smaller than asked.** `shoot.sh` uses one without, so pictures are exactly as large as wanted.
 
-- **Prove a port with the original's own answers.** `tools/roblox/golden.sh` runs the frozen Roblox rules and writes their tables, about 12,000 answers and 24 whole matches to `tests/golden/`; `tests/GoldenTests.cs` asks C# the same questions. When a rule changes on purpose, add its path to the `allowed` list there and a line to section 4.
+- **Prove a port with the original's own answers.** `tools/roblox/golden.sh` runs the frozen Roblox rules and writes their tables, about 12,000 answers and 24 whole matches, and the line-up of all 540 waves to `tests/golden/`; `tests/GoldenTests.cs` asks C# the same questions. When a rule changes on purpose, add its path to the `allowed` list there and a line to section 4.
 - **Whole numbers divide differently.** In C# `7 / 2` is 3. Numbers in `Tuning` are `double`, except counts of things.
 - **Luau's `%` is never negative, C#'s is.** The heartbeat asks for times before 0.
-- **Tests run side by side.** One that changes `Tuning` must share an xunit collection with those that read the same value.
+- **Tests run side by side.** One that changes `Tuning` must be in the xunit collection "Changes Tuning", together with those that read the same value.
 - **Print numbers with the invariant culture,** or a German Windows writes "0,5".
 
 ### Still true from Roblox

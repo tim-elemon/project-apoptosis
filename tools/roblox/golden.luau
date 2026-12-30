@@ -156,7 +156,8 @@ ask("floorHeight", 400, OrganMotion.floorHeight, function(i)
 	return { pick(ORGANS), r(-200, 200), r(-200, 200), if i % 5 == 0 then r(0, 3) else r(0, 4000) }
 end)
 ask("offset", 900, OrganMotion.offset, function(i)
-	return { pick(ORGANS), pick({ "floor", "wall", "ceiling" }), r(-200, 200), r(0, 160), r(-200, 200), if i % 5 == 0 then r(0, 3) else r(0, 4000) }
+	local wide = if i % 20 == 0 then 1 else 200
+	return { pick(ORGANS), pick({ "floor", "wall", "ceiling" }), r(-wide, wide), r(0, 160), r(-wide, wide), if i % 5 == 0 then r(0, 3) else r(0, 4000) }
 end)
 
 local function owned(ids)
@@ -222,6 +223,12 @@ rows("steerAround", 1500, function(i)
 		q[4], q[5], q[6] = 0, 0, 0
 	end
 	local sign = if coin() then 1 else -1
+	if i % 40 == 0 then
+		sign = 0
+	end
+	if i % 30 == 0 and cover[1] then -- almost in the middle of it
+		q[1], q[3] = cover[1].x + 0.01, cover[1].z - 0.02
+	end
 	local x, y, z = CombatMath.steerAroundObstacles3D(q[1], q[2], q[3], q[4], q[5], q[6], cover, sign)
 	return { q, given, sign }, { x, y, z }
 end)
@@ -433,8 +440,31 @@ rows("match", 24, function(n)
 			end
 		end
 		does("tick", 30)
+		if coin(0.1) then
+			does("damage", -5, "Salmonella")
+			does("heal", -5)
+		end
+		if n % 6 == 0 and coin(0.3) then
+			does(pick({ "test", "stage" }), pick(ORGANS), "medium")
+		end
 	end
 	return { squad, moves }, states
+end)
+-- Every organ, bed and squad, wave by wave.
+rows("lineUps", 36, function(i)
+	local stage, bed = ORGANS[(i - 1) % 3 + 1], ({ "easy", "medium", "hard" })[math.floor((i - 1) / 3) % 3 + 1]
+	local squad = math.ceil(i / 9)
+	local st = WaveState.new(squad)
+	WaveState.setStage(st, stage, bed)
+	local waves = {}
+	while WaveState.startNextWave(st, squad) do
+		local count = {}
+		for _, id in st.remainingSpawns do
+			count[id] = (count[id] or 0) + 1
+		end
+		table.insert(waves, { st.maxAlive, st.spawnInterval, count })
+	end
+	return { stage, bed, squad }, waves
 end)
 save("calls", calls)
 print("golden results written to " .. out)
