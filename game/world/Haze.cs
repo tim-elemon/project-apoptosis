@@ -10,10 +10,10 @@ namespace Apoptosis;
 public static class Haze
 {
     private const float MoteLight = 0.28f;
-    private const float ShaftLight = 0.7f; // as bright as in Roblox
+    private const float ShaftLight = 0.58f, LungLight = 0.8f; // as bright as in Roblox
 
     /// <summary>`beam` is an exported Beam; `top` and `bottom` are where it hangs and where it lands.</summary>
-    public static MeshInstance3D Shaft(JsonElement beam, Vector3 top, Vector3 bottom)
+    public static MeshInstance3D Shaft(JsonElement beam, Vector3 top, Vector3 bottom, string stage)
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/world/shaft.gdshader") };
         using var picture = GD.Load<Texture2D>("res://assets/textures/light_shaft.png");
@@ -24,7 +24,7 @@ public static class Haze
         material.SetShaderParameter("wide_top", beam.GetProperty("Width0").GetSingle());
         material.SetShaderParameter("wide_bottom", beam.GetProperty("Width1").GetSingle());
         material.SetShaderParameter("strength", 1 - beam.GetProperty("Transparency")[1][1].GetSingle());
-        material.SetShaderParameter("light", ShaftLight * (float)Tuning.Visuals.LightShafts);
+        material.SetShaderParameter("light", (stage == "lungs" ? LungLight : ShaftLight) * (float)Tuning.Visuals.LightShafts);
         return new MeshInstance3D
         {
             Mesh = new PlaneMesh { Size = Vector2.One, SubdivideDepth = 11, Orientation = PlaneMesh.OrientationEnum.Z }, MaterialOverride = material,
@@ -74,12 +74,24 @@ public static class Haze
         };
     }
 
-    // A soft round spark.
-    private static GradientTexture2D Dot() => _dot ??= new GradientTexture2D
+    // A small star: a bright middle and four fine rays.
+    private static ImageTexture Dot()
     {
-        Width = 32, Height = 32, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = Vector2.One / 2, FillTo = new Vector2(1, 0.5f),
-        Gradient = new Gradient { Offsets = [0, 0.25f, 1], Colors = [Colors.White, Colors.White with { A = 0.5f }, Colors.White with { A = 0 }] },
-    };
+        if (_dot != null)
+            return _dot;
+        const int size = 64;
+        var image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        for (var x = 0; x < size; x++)
+            for (var y = 0; y < size; y++)
+            {
+                var (a, b) = (Math.Abs(x + 0.5f - size / 2) / size * 2, Math.Abs(y + 0.5f - size / 2) / size * 2);
+                var ray = Mathf.Exp(-Math.Min(a, b) * 30) * Mathf.Pow(Math.Max(0, 1 - Math.Max(a, b)), 2);
+                var light = Mathf.Exp(-(a * a + b * b) * 30) + 0.6f * ray + 0.12f * Math.Max(0, 1 - Mathf.Sqrt(a * a + b * b));
+                image.SetPixel(x, y, Colors.White with { A = Math.Min(1, light) });
+            }
+        image.GenerateMipmaps();
+        return _dot = ImageTexture.CreateFromImage(image);
+    }
 
-    private static GradientTexture2D? _dot;
+    private static ImageTexture? _dot;
 }

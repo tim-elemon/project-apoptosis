@@ -128,10 +128,13 @@ Not decided yet:
 - **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
 - **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
 
-- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. The threshold lies above all else, and neon gets twice the light in its strongest channel (`Arena.Shine`). Ten times gave a halo Roblox does not have, and a red one around orange.
-- **Neon in Roblox is 1.8 times brighter than its colour,** not whiter. That fits the vessels and lamps of all three organs.
+- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. The threshold lies above all else, and neon gets six times the light in its strongest channels (`Arena.Shine`), less in the others, or orange would glow red. Only the three narrowest glow levels are used: wider ones are twice as broad as in Roblox.
+- **Wait for Roblox's best graphics before taking a reference.** Studio starts at the lowest level and climbs for about 45 s (`settings().Rendering.AutoFRMLevel`, wait for 20). Before that there is no glow and tissue looks soft; a whole fit was made against such pictures. All `still_*` are from level 20 or 21 since 2026-12-30, without the gun.
+- **Neon in Roblox is brighter than its colour,** not whiter.
 - **Roblox places a mesh by its middle.** A file whose origin is at its foot stands half its height too high; it hid the glowing tips of the villi.
-- **Compare the contrast, not only the colour.** The average colour was right while fine lines were up to twice as strong as in Roblox. Far tissue now fades to a smoother picture (`blurred` in `tissue.gdshader`).
+- **Compare the contrast, not only the colour.** The average colour was right while fine lines were up to 1.5 times as strong as in Roblox. Far tissue fades a little towards a smoother picture (`blurred` in `tissue.gdshader`).
+- **Roblox's "organic" material pattern mixes pieces of the picture.** In the liver it comes out finer than its 22 studs: 19 fit there.
+- **A see-through ball must not be drawn from inside.** With an enemy at your face the camera is in its weak spot, and the whole screen turned orange.
 - **Zoom into small things on both pictures.** Two faults with the villi were invisible at full size.
 - **A colour given to one object's shader (`SetInstanceShaderParameter`) is made linear by Godot.** Light that is linear already comes out darker and wrong in hue: pass numbers (`Fx.Numbers`).
 - **Roblox's light wraps around surfaces.** Godot's falls to nothing at 90 degrees, so sides that face away came out half as bright, whatever the strengths. `light()` in `tissue.gdshader` reaches further round (`wrap`), and the error of the three compared pictures fell from 13 to 9.

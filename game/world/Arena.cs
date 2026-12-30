@@ -17,7 +17,7 @@ public partial class Arena : Node3D
     private const float Near = 110;
     private const float OrganLight = 1.8f; // the lamp inside of it shines through
     private const float PedestalLight = 1.5f;
-    private const float NeonLight = 2;
+    private const float NeonLight = 6;
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
@@ -221,7 +221,7 @@ public partial class Arena : Node3D
             else if (Text(p, "c") == "Beam")
             {
                 var hangs = Frame(parts[p.GetProperty("p").GetInt32()]).Origin;
-                AddChild(Haze.Shaft(p, hangs + Frame(parts[p.GetProperty("a0").GetInt32()]).Origin, hangs + Frame(parts[p.GetProperty("a1").GetInt32()]).Origin));
+                AddChild(Haze.Shaft(p, hangs + Frame(parts[p.GetProperty("a0").GetInt32()]).Origin, hangs + Frame(parts[p.GetProperty("a1").GetInt32()]).Origin, StageId));
             }
             else if (Text(p, "c") == "ParticleEmitter")
             {
@@ -252,7 +252,7 @@ public partial class Arena : Node3D
                 (look, color.A) = (look + Flat, 0);
             if (look == "Neon")
             {
-                color = (color.SrgbToLinear() * 1.8f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
+                color = (color.SrgbToLinear() * 1.25f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
                 color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
             }
             if (clear > 0)
@@ -274,7 +274,7 @@ public partial class Arena : Node3D
     {
         var most = Math.Max(shown.R, Math.Max(shown.G, shown.B));
         for (var i = 0; i < 3; i++)
-            light[i] *= 1 + (NeonLight - 1) * Mathf.Pow(Mathf.Clamp(shown[i] / most * 2 - 1, 0, 1), 3); // the more a channel has, or orange would glow red
+            light[i] *= 1 + (NeonLight - 1) * Mathf.Pow(Mathf.Clamp(shown[i] / most, 0, 1), 2.5f); // the more a channel has, or orange would glow red
         return light;
     }
 
@@ -379,6 +379,8 @@ public partial class Arena : Node3D
             using var image = GD.Load<Texture2D>(path); // or .NET still holds it when Godot is already gone
             material.SetShaderParameter("picture" + map, image);
         }
+        if (picture == "hepatic" && !flat)
+            material.SetShaderParameter("studs", 19); // Roblox's "organic" pattern comes out finer here
         if (!flat && picture != "rib")
         {
             _veins = material;

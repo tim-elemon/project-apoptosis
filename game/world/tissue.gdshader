@@ -41,7 +41,7 @@ vec3 bump(vec2 uv) {
 }
 
 void fragment() {
-	float blurred = clamp(0.12 + length(VERTEX) / 170.0, 0.0, 0.85); // Roblox's fine lines fade early
+	float blurred = clamp(length(VERTEX) / 250.0, 0.0, 0.85); // Roblox's fine lines fade early
 	vec3 n = normalize(facing);
 	vec3 share = pow(abs(n), vec3(10.0));
 	share /= share.x + share.y + share.z;

@@ -55,7 +55,9 @@ public sealed record SceneGrade(
         Position = at,
     };
 
-    public WorldEnvironment Light() => new()
+    public WorldEnvironment Light()
+    {
+        var world = new WorldEnvironment
     {
         Environment = new Environment
         {
@@ -78,14 +80,21 @@ public sealed record SceneGrade(
             FogLightEnergy = FogFactor,
             FogSkyAffect = 0,
             GlowEnabled = Tuning.Visuals.Bloom > 0,
-            GlowIntensity = 0.15f * (float)Tuning.Visuals.Bloom,
-            GlowHdrThreshold = 1.2f, // after exposure: neon only, or enemies close by would white out the screen
+            GlowIntensity = 0.3f * (float)Tuning.Visuals.Bloom,
+            GlowHdrThreshold = 0.9f, // after exposure: neon only, or enemies close by would white out the screen
+            GlowNormalized = false,
             GlowHdrScale = 1 / Brightest,
             GlowBlendMode = Environment.GlowBlendModeEnum.Additive,
             AdjustmentEnabled = true,
             AdjustmentColorCorrection = Table((float)Tuning.Visuals.Grade),
         },
     };
+        // Halos as narrow as in Roblox, measured at its best graphics level.
+        var wide = new[] { 1, 0.7f, 0.15f, 0, 0, 0, 0 };
+        for (var i = 0; i < wide.Length; i++)
+            world.Environment.SetGlowLevel(i, wide[i]);
+        return world;
+    }
 
     // From light to what the screen shows: Roblox's film curve, then its saturation, contrast and tint.
     private ImageTexture3D Table(float look)
