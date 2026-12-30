@@ -1,3 +1,14 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# .NET
+bin/
+obj/
+
+# Screenshots and exports
+/shots/
+/build/
+
+graphify-out/
+__pycache__/

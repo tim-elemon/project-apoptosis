@@ -1,0 +1,13 @@
+# Small props for effects: weakpoint core, torn flesh for kills, grappling hook head. Each is one mesh.
+def knot(a, b) = sweep(circle2d(0.085, segs=10), [((0.33+0.15*cos(3*i*2*pi/48))*cos(2*i*2*pi/48), 0.20*sin(3*i*2*pi/48), (0.33+0.15*cos(3*i*2*pi/48))*sin(2*i*2*pi/48)) for i in range(a, b)], cap="round")
+nucleoid = knot(0, 18) | smooth_add(knot(16, 34), 0.03, voxel_size=0.035) | smooth_add(knot(32, 50), 0.03, voxel_size=0.035)
+chunk = icosphere(0.42, subdiv=2) | scale(1,0.8,0.65) | smooth_add([sphere(0.17, segs=10, rings=8) | move(0.30,0.12,0.10), sphere(0.14, segs=10, rings=8) | move(-0.22,0.24,0.05), sphere(0.15, segs=10, rings=8) | move(-0.12,-0.26,0.10)], 0.10, voxel_size=0.075)
+shred = sheet([[(0.55*sin((u-3)*0.30)*(1-0.09*abs(v-3)), (v-3)*0.15+0.05*sin(u*2.1), 0.55*cos((u-3)*0.30)-0.5+0.04*sin(v*1.7+u)) for u in range(7)] for v in range(7)], t=0.07)
+def barb(a) = sweep(circle2d(0.075, segs=8), [(0.06*cos(a),-0.12,0.06*sin(a)),(0.26*cos(a),0.10,0.26*sin(a)),(0.36*cos(a),0.34,0.36*sin(a)),(0.25*cos(a),0.60,0.25*sin(a)),(0.05*cos(a),0.78,0.05*sin(a))], scales=[1.1,1.15,0.95,0.7,0.35])
+claw = sphere(0.17, segs=18, rings=12) | scale(1,1.4,1) | move(0,-0.14,0) | smooth_add([barb(0), barb(pi)], 0.05, voxel_size=0.035) | smooth_add([barb(pi/2), barb(3*pi/2)], 0.05, voxel_size=0.035)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+nucleoid = facet(nucleoid, 0.0200)
+chunk = facet(chunk, 0.0182)
+shred = shred | flat() | unwrap(angle=40, margin=0.01)
+claw = facet(claw, 0.0185)

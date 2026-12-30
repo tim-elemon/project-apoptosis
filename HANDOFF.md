@@ -1,0 +1,135 @@
+# HANDOFF: Project: Apoptosis
+
+The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the rules), then `.scratch/port/spec.md` (the plan with all decisions). The Roblox `HANDOFF.md` in `/home/kotaf/Documents/roblox` explains every system of the original.
+
+## 1. Where things are
+| Folder | What |
+|---|---|
+| `rules/` | Numbers and calculations in plain C#, without Godot |
+| `tests/` | Their tests |
+| `game/` | Everything that needs Godot. `game/dev` tools, `game/showroom` the test room |
+| `assets/` | `models` (painted GLBs with glow), `audio`, `textures`, `ui` (the user's drawings), `fonts` (all under the Open Font License, texts beside them) |
+| `tools/` | `check.sh`, `shoot.sh`, and `art/`, which makes the models, textures and sounds |
+| `docs/reference/` | What the Roblox version looks like and does: pictures, sizes, feature list |
+
+## 2. Commands (from WSL, in the project folder)
+- `bash tools/check.sh`: build without warnings, tests, import, a start without errors. No commit without it.
+- `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
+- Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
+- Sounds: `python tools/art/make_sfx.py assets/audio`. Border parts: `python tools/art/cut_border.py assets/ui`.
+- Hear every sound: run the showroom scene with the user argument `sounds`.
+
+## 3. State
+Phase 0 (groundwork). Next: phase 1, the rules without graphics.
+
+## 4. Differences from Roblox
+Everything that is not the same, on purpose or not yet.
+
+| What | Why |
+|---|---|
+| No phone buttons or layouts | PC only |
+| Doctors have captions, no voice | Roblox made the voice. The user records lines later |
+| Sounds are one file each, not one sheet of cues | The sheet only existed for Roblox's uploads |
+| The whole border drawing is shown | Roblox rejected its left half |
+
+The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
+
+## 5. Lessons
+### Godot
+- **Godot 4.8 needs `net10.0`.** `net8.0` fails when the packages are restored.
+- **A class must have the same name as its file,** or Godot does not find the script.
+- **WSL can have an old Windows PATH.** The editor then says ".NET Sdk not found". `tools/env.sh` adds the folder.
+- **Give `dotnet` Windows paths** when calling it from WSL.
+- **A GLB may carry its glow** (`emissiveTexture`). Roblox could not, so there it was a second file.
+
+### Still true from Roblox
+- **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
+- **Squeaky is a pitch, muffled is missing noise.** We first avoided squeaks by cutting everything above 1.8 kHz, which also removed the crack that makes a gun feel close. Noise has no pitch, so it may go up to 15 kHz; only high *tones* are banned.
+- **Saturate the crack, not the whole mix.** Driving everything together let the bass win: 2% of the energy was crack, against 25 to 50% now.
+- **One player per sound cuts its own tail.** Fast guns need several voices taking turns, and a limiter behind them.
+- **Measure from the objective when placing spawns.** Placing them as a share of the wall's distance put some 28 to 80 studs from the organ, inside the enemies' firing range.
+- **Save what was earned, not the total.** `Progress` adds new DNA to whatever is stored. A trip has two servers saving the same player around the same moment, and a total from the older one would undo the newer one.
+- **A failed load must not look like an empty save.** The player keeps earning, choices are refused, and the next save still only adds.
+- **Place detail by raycasting the real walls**, which are about 40 studs thick; the old veins were buried inside them.
+- **Judge lighting from the player's position.** A capture from a far camera shows light-grid artefacts that players do not see, and the reverse.
+- **Being unable to fall counts as standing.** Without that rule a player wedged between a hill and a wall is "in the air" for ever and cannot jump.
+- **"It does not work" can mean "it never comes up".** Engulf worked in every test and failed in every match: at 20% health a Phagocyte shot kills before the window opens. Play a card in an ordinary wave (`playWave` in `tests/test_game_server.luau`), not only on dummies.
+- **Standing still on purpose is not being stuck.** Enemies hovering at `Tuning.Enemies.BiteFrom` were thrown about by the rescue for stuck ones, until holding still reset its timer.
+- **Collisions must never add speed.** Physics pushing a player out of a wall turned 56 into 77. Only `Movement` and `Movement.launch` may raise speed.
+- **The floor may not drop faster than gravity**, or players float off it at every beat. A test checks this.
+- **Moving scenery needs no network traffic** when it is a pure function of `GetServerTimeNow()`. The server poses its own copy in a `WorldModel` for hit tests.
+- **Speeding a sound up raises its pitch.** `Sfx.play` only allows a speed of 1 or less.
+- **Reel the player to where the body fits, not to the hit point.** Aiming at the surface itself snagged on the way for grazing shots.
+- **Cap the reel speed to the distance left**, or a fast pull overshoots and swings around its goal.
+- **Pull enemies on the server and smooth them on the client.** Server steps alone look like teleporting.
+- **A filter cannot bring back what a sound never had.** The first dull sounds were cut at 900 Hz when they were made, so opening the in-game filter changed nothing. Clarity comes from a quiet layer of noise up to 1.7 kHz; the tones stay low.
+- **Do not test on the edge of a time window.** A kill 1.0 s after the hook passed or failed by rounding, depending on how much test time had gone by before.
+- **Pale bone burns out close to the camera.** The view model tints its `SurfaceAppearance` slightly darker.
+- **Inked beams turn grey at a distance**, so strands need a `Brightness` above 1.
+- **An optional argument can hide a reset.** `startNextWave(…, stageId)` called `setStage`, which refilled the organ at every wave, while the test passed because it left the argument out. The argument is gone.
+- **Lay big nets on the floor.** Great Net was first a wide `weave`; its curved strands crossed the whole screen. Now each knot is cast down onto the moving floor every frame (`layNet`).
+- **Leave room to see what you grab.** Several enemies on hooks at the normal distance hid everything, so Death Grip holds them 11 studs further away in rows.
+- **Never weave a net where a player stands.** Up close the strands fill the screen. Places to stand in get a thin skin and motes (`patch` in `Effects`), and a beacon hangs above the head.
+- **Every kill goes through `applyKillRewards`.** Use `hurtEnemy` for damage that is not a shot, and `heal` for health given or taken as a price (it never kills). Blasts and burns once had their own copies, and burns forgot the credit.
+- **Shotgun pellets are cast first and do damage after.** Otherwise the pellet that kills makes the rest fly through, and "every pellet hits" can never happen on a kill.
+- **The last round starts the reload before its hit counts.** Anything that puts rounds back uses `putBack`, which also calls that reload off.
+- **An obstacle circle must not protect a player inside it.** Enemies steer around cover, but ignore a circle their target stands in, or the space between two walls would be perfectly safe.
+- **Test a wall jump with the camera square to the wall and W and S in turn**, about 0.25 s apart. Pressing jump alone never reaches a wall.
+- **A scrolling picture is the cheapest live trace.** Each heart monitor is one tiled image that slides sideways, one property per frame. The beep fires when the drawn spike reaches the edge of the screen.
+- **A tissue pattern on furniture reads as stone.** Only living things get tissue; man-made props are plain facets.
+- **Give every facet its own tone, from its direction.** Light alone is too even in the arenas to show facets, and a tone per triangle would split flat sides in two.
+- **Removing several enemies in one step breaks loops over the list.** The enemy loop checks for nil, because a burst can take its neighbours along.
+- **Enemies notice players from only 24 studs.** One that hunts needs `sees` in its definition, or it never gets to use its trick.
+- **White props burn out under a light of their own.** The lobby gets its brightness from ambient and nine ceiling lamps; the surgical lamps only add a hint.
+- **Judge a giant from the floor.** The scientist looked fine from the side, but from the dish the head was above the screen. It had to come down and forward.
+- **An invisible wall reads as a bug.** Whatever stops the player has to be visible at that height.
+- **A border drawn once fits every screen** by stretching. The user's drawing has detail up to its edge, so it is shown whole and only THIN enlarges it past the screen. It breathes by growing only, or gaps open at the edges.
+- **Bring a flat drawing to life by cutting it, not redrawing it:** the moving bits become a small sheet of frames bent row by row (tips move, roots stay), and what lay behind them is filled in from around. Pieces that touch are cut along their shared ink line, which both keep.
+- **Flesh moves piece by piece, each by the motion at its own middle.** Something on a wall needs that middle (`Home` attribute), not its own place. On the floor even that is wrong, because the mounds overlap and take turns in being on top: ask `G.floor` again each step.
+- **An untended objective must be lost.** The first Second Front was won by a player who only watched. Let the bot do nothing once before you call the numbers good.
+- **Per-frame damage must not become per-frame messages.** Burns and traps hurt every frame. `tally` adds them up and sends ten times a second, and at once only for a direct hit.
+- **Big effects at the gun start a few studs ahead of the player's own camera** (`draw.beam`). Others see them whole.
+- **Tests of a changed rule can die of old age.** Two new tests failed only because the test player had been killed or the target stood outside the dish. Refill `hum.Health` and keep `Tuning.Lab.Ahead` inside the radius.
+
+## 6. Thematic decisions
+- **Hand-inked and organic:** wine-crimson flesh, bone-cream text, cream-yellow lipid accents. Rounded lettering, never robotic or sci-fi panels in the arenas.
+- **Show, don't count:** health is a cell drawing, ammo is a cartridge belt, the ability is a sphincter that opens. Avoid bars and numbers where a drawing can carry it.
+- **DNA is a helix, never a plain bar.** Its rungs light up in the class colour, tall in the loadout and small above the cell in a match.
+- **Two alphabets:** `Michroma` headings and `RobotoMono` readouts on dark glass in the lobby, round `FredokaOne` inside the body.
+- **The infection leaks into the lobby:** flesh grows out of the wall behind every patient. It is the only warm, organic thing in the room.
+- **The outside world is above.** Monitor, alarm, doctors and shocks come from one point high over the organ, dull and echoing, as if heard through the patient's own body (`Sfx.outside`). Everything inside the body stays crisp.
+- **The organ's health is the patient's pulse.** The trace reaches only as far as there is life left and lies flat beyond.
+- **One medical pitch:** monitors beep on a soft low G (392 Hz), and the flatline at a defeat is two last beats and then that same note held.
+- **Hub against body:** the hospital is cold, clean and white-cyan; the organs are warm, wet and enclosed with no visible sky.
+- **Medical voice:** patients, procedures, diagnostics; defeat screens read like a cause of death.
+- **Each organ has its own temperature:** heart arterial crimson, lungs rose and lilac, liver rust and amber. Light comes from inside the tissue, never from a sky.
+- **Glow means life:** capillaries, lipid beads, lamps and pathogen membranes glow in their own colour and flush with the heartbeat. Dead matter (mounds, ribs, tendons) stays dark.
+- **Relief stays soft and wet.** Normal maps average about 12 degrees of tilt; stronger ones read as pitted skin.
+- **The arena is a living body, not a room with moving props.** Floor, walls and ceiling are one continuous surface, and everything growing on it moves with it.
+- **Each organ moves by its own rhythm:** the heart thumps, the lungs breathe, the liver crawls. Glow and motion share the same beat.
+- **Comfort is part of the ward:** the switches sit at the bed, in the lobby's medical style, and never cost DNA or difficulty.
+- **A card shows that it works.** Dim: waiting, filling ring: progress, lit: working, flash: just triggered. Never more than six at once, in a fixed order, and no text in the middle of the screen except two words after a press.
+- **Aiming at any part of an enemy counts.** Clonal Strike used to measure the angle to the *middle* of an enemy, but the core sits 3 to 5 studs in front of it, so close enemies could not be marked from the side. Ray first (`G.enemyAt`), nearest one second.
+- **What the screen shows must be what the server knows.** Dying cleared the marks on the server but not on the screen, and the next strike did nothing. When a death resets `data.kit`, check which attributes it leaves behind.
+- **A press always answers.** An ability that finds nothing says so in two words under the crosshair (`G.cue`), otherwise it feels broken. Clonal Strike did nothing silently when nobody was near the crosshair, and the user took it for not working.
+- **Big moments come in three beats: gather, throw, land.** Clonal Strike spins one antibody per marked species in front of the gun while the key is held, throws them in wide arcs, and stabs its targets nearest first with one deep hit each. A row of hits is heard and felt; ten at once is only noise. The damage waits for the antibody, so what you see is what happens.
+- **Reward the next kill, never the wait.** The player should always want to finish this enemy and get to the next. No perk, card or ultimate may pay for keeping an enemy alive, held or merely wounded (the user's rule after the first NKT perks did). Payoffs trigger on the kill, and bigger the faster it comes.
+- **The screen is an opening in flesh** (the user's wish, after Cruelty Squad). The border is always there, in every place: warm and in the class colour in the body, pale and cold in the hospital. It is the user's own drawing: teeth, hands, an eye that looks around, machinery grown into meat. New HUD art should look at home in it. It is part of the body too, so it breathes, sickens with the organ and flushes when you are hit.
+- **Being hit is loud, and says from where:** whole screen, edge, view and thud together. But never more than three full flashes a second.
+- **Damage numbers add up.** One number per enemy that grows, not a cloud. The user wants numbers here although the rest of the HUD avoids them.
+- **No perk may take the challenge away.** The user removed Bedside Manner for that. Strength is welcome when it has to be earned: by kills, aim, movement or a price in health.
+- **Power without a cap needs a price and a clock.** Second Wind stacks for ever, but it drains life faster and falls apart as soon as the kills or the health run out. It never kills.
+- **Abilities should work together:** acid on a trap, a bounce that leaves two spikes, a grapple that opens the next fight. Prefer this over a bigger number.
+- **The one beam of light is Cytokine Echo.** The user asked for it; everything else stays matter.
+- **A good card should feel like luck.** Commons are plainly weaker or have a price, rares change the fight. The badge names the strength (rose, cyan, gold), not a category.
+- **Height is grown, not built:** shelves wind up the pillars like bracket fungus, and walls stand in pairs like folds of tissue.
+- **Movement is momentum:** the player keeps speed by chaining dash, slide, jump and wall. Only something solid may take it at once. No slam, no stamina bar.
+- **Guns crack, flesh bursts, the ward stays soft.** Combat sounds are close to real guns: instant, bright noise over a low thump, one voice per class. Lobby sounds stay below 1.8 kHz. Nothing squeaky, squelchy or with a high pitch, ever; the generator enforces it.
+- **Guns are grown, not built:** muscle, bone ribs and tendon around a glowing chamber. No metal, no straight edges.
+- **Everything is faceted** (the user's wish): arenas, enemies, guns, props in the hub, and the pieces and sprites of every hit, blast and death. No round, airbrushed shapes. An enemy has 330 to 870 triangles, a gun 1,000 to 2,000.
+- **Each pathogen has one colour, one silhouette and one trick.** You should know from afar what to do about it: thin out, keep away, sidestep, finish both halves. The glowing knot of DNA inside is the weak point.
+- **Effects are matter, not light:** flat shards, angular rings, chunks and DNA strands. A kill bursts the cell and throws its nucleoid out. No neon lines or plain spheres.
+- **The Testing Lab is an experiment, and you are in the dish.** The arena is agar with colonies for cover, the light is the lens of a microscope, and somebody far bigger is watching. Organs are warm and wet; the lab is pale, dry and clean, so that enemies and effects stand out.
+- **Pickups and buffs can be told apart by ear.** Each has its own cue: notes climb when you gain something, stay on one pitch when something gets ready, and growl or beat when you grow dangerous. Stacking buffs change pitch with each step (Affinity Maturation climbs, Giant Cell gets deeper). All of them stay below 450 Hz, so even the coin-like antigen pickup is never squeaky.
+- **Objectives are illnesses you treat by hand:** close a wound, carry oxygen, guard a lymph node, cut out a tumor. Never a generic "capture point". Gold marks what matters now, pale rose what lies out of sight.
+- **Cards are earned, not handed out.** Losing an objective costs the card but never ends the match, and the free reroll makes the next one a little better.

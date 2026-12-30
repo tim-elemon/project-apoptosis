@@ -1,0 +1,10 @@
+# Streptococcus pneumoniae: a chain of paired cocci with wall bands and a rough capsule.
+def coccus(y, r, a) = sphere(r, segs=28, rings=18) | scale(1, 0.94, 1) | smooth_add(torus(r*0.98, 0.04, segs=28, rings=8) | rot(90+a, 0, 0), 0.04, voxel_size=0.036)
+  | smooth_add([sphere(0.05+0.02*(i%3), segs=8, rings=6) | move(r*cos(i*2.399)*sqrt(1-(i/9.5-1)*(i/9.5-1)), r*(i/9.5-1), r*sin(i*2.399)*sqrt(1-(i/9.5-1)*(i/9.5-1))) for i in range(2, 18)], 0.04, voxel_size=0.036) | move(0, y, 0.55)
+_lip = [sphere(0.10, segs=12, rings=8) | scale(1,1.4,1) | move(0.24*cos(i*pi/3.5), 0.74, 0.55+0.24*sin(i*pi/3.5)) for i in range(7)]
+body = coccus(0.46, 0.38, 6) | smooth_add(coccus(-0.10, 0.36, -8), 0.05, voxel_size=0.04)
+  | smooth_add(coccus(-0.62, 0.31, 10), 0.05, voxel_size=0.04) | smooth_add(coccus(-1.02, 0.22, -6), 0.05, voxel_size=0.04)
+  | smooth_add(_lip, 0.06, voxel_size=0.04) | smooth_cut(sphere(0.20, segs=20, rings=14) | move(0,0.93,0.55), 0.05, voxel_size=0.04)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+body = facet(body, 0.0195)

@@ -1,0 +1,6 @@
+# The wounded cell in the testing lab: a clear faceted body with its nucleus showing, and a plaster on it. Studs, +y is the front.
+_feet = [sphere(0.62, segs=8, rings=6) | move(1.75*cos(a),1.75*sin(a),0.75) for a in [0.4,1.5,2.6,3.7,4.8,5.8]]
+ally_body = sphere(2.1, segs=12, rings=9) | scale(1,1,0.94) | move(0,0,2.5) | smooth_add(_feet, 0.45, voxel_size=0.24) | decimate(0.2) | flat()
+ally_core = icosphere(0.95, subdiv=1) | scale(1.15,0.7,0.95) | move(-0.35,1.55,3.0) | flat()
+_strip = box(1.9,0.24,0.62) | bevel(all, 0.08)
+ally_plaster = union([_strip | rot(0,40,0), _strip | rot(0,-40,0)]) | rot(0,0,-38) | move(1.32,1.72,3.0) | flat()

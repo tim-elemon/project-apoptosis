@@ -1,0 +1,23 @@
+# Macrophage bio-rifle: a muscle core caged in ribs, spine on top, sphincter muzzle. Z-up, +Y forward.
+def hoop(y, r, t, lean) = tube([(r*sin((a-6)*0.36), y+lean*abs(a-6)*0.016, 0.34+r*cos((a-6)*0.36)) for a in range(13)], r=t, segs=8)
+def strand(ph, r) = sweep(circle2d(0.038, segs=8), [((r-0.0045*i)*sin(i*0.20+ph), -0.40+i*0.071, 0.34+(r-0.0045*i)*cos(i*0.20+ph)) for i in range(13)], scales=[0.5,1.0,1.0,1.0,0.6])
+muscle = revolve([(0,-0.46),(0.08,-0.44),(0.125,-0.34),(0.135,-0.14),(0.115,0.08),(0.09,0.28),(0.10,0.42),(0.10,0.50),(0,0.50)], segs=28) | rot(-90,0,0) | move(0,0,0.34)
+  | smooth_add([strand(i*2*pi/9, 0.142) for i in range(9)], 0.018, voxel_size=0.017)
+_vert = [sphere(0.046-0.002*i, segs=12, rings=8) | scale(1.25,0.75,1.15) | move(0, -0.38+i*0.098, 0.515-0.0065*i) for i in range(8) if i < 3 or i > 5]
+_spine = tube([(0,-0.46,0.47),(0,-0.36,0.505),(0,-0.10,0.50),(0,0.18,0.475),(0,0.36,0.465)], r=0.030, segs=10)
+_stock = sphere(0.125, segs=20, rings=14) | scale(0.72,0.75,1.35) | move(0,-0.47,0.33)
+receiver = _spine | smooth_add(_vert, 0.02, voxel_size=0.016) | smooth_add(_stock, 0.05, voxel_size=0.016)
+  | smooth_add([hoop(-0.30, 0.180, 0.027, 1), hoop(-0.155, 0.182, 0.027, 1), hoop(0.15, 0.160, 0.025, 1), hoop(0.28, 0.144, 0.024, 1)], 0.022, voxel_size=0.016)
+grip = sweep(ellipse2d(0.052, 0.068, segs=14), [(0,-0.17,0.25),(0,-0.21,0.14),(0,-0.26,0.04),(0,-0.32,-0.06)], scales=[0.9,1.05,0.95,1.15], cap="round")
+  | smooth_add([torus(0.060, 0.016, segs=16, rings=6) | scale(0.9,1.15,1) | rot(-26,0,0) | move(0,-0.195-0.036*i,0.165-0.068*i) for i in range(3)], 0.015, voxel_size=0.014)
+chamber = sphere(0.105, segs=24, rings=16) | scale(0.95,1.25,0.85) | move(0,0.01,0.50) | smooth_add(sphere(0.062, segs=16, rings=10) | move(0.075,0.095,0.475), 0.03, voxel_size=0.014)
+  | smooth_add(sphere(0.052, segs=16, rings=10) | move(-0.08,-0.05,0.485), 0.03, voxel_size=0.014)
+_noz = revolve([(0.058,0.0),(0.10,0.0),(0.115,0.06),(0.105,0.13),(0.14,0.20),(0.135,0.24),(0.10,0.255),(0.07,0.22),(0.06,0.12)], segs=28) | rot(-90,0,0) | move(0,0.46,0.34)
+nozzle = _noz | smooth_add([sphere(0.040, segs=12, rings=8) | scale(1,1.5,1) | move(0.112*cos(i*pi/4),0.69,0.34+0.112*sin(i*pi/4)) for i in range(8)], 0.025, voxel_size=0.014)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+receiver = facet(receiver, 0.0507)
+muscle = facet(muscle, 0.0192)
+grip = facet(grip, 0.0204)
+nozzle = facet(nozzle, 0.0192)
+chamber = facet(chamber, 0.0190)

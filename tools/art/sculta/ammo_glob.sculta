@@ -1,0 +1,10 @@
+# Untextured cellular projectile glob (recolored per ammo mode in Studio).
+
+def nub(r, x, y, z) = sphere(r, segs=12, rings=8) | move(x, y, z)
+
+glob = sphere(0.28, segs=20, rings=12)
+  | add(nub(0.11, 0.22, 0.06, 0.08))
+  | add(nub(0.10, -0.18, 0.14, -0.06))
+  | add(nub(0.09, 0.04, -0.22, 0.12))
+  | add(nub(0.09, -0.08, -0.08, -0.22))
+  | mat("cell_glob", color=(0.95, 0.42, 0.25), metallic=0.0, roughness=0.35)

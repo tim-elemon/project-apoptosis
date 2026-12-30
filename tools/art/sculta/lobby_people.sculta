@@ -1,0 +1,63 @@
+# The two doctors and the four playable cells. Names are prop_part. Studs, +Y is the front.
+def fin(m, a=55) = m
+# Smooth curve through space: start, two handles, end.
+def b3(t,p,q,r,s) = (1-t)*(1-t)*(1-t)*p + 3*(1-t)*(1-t)*t*q + 3*(1-t)*t*t*r + t*t*t*s
+def bz(a,b,c,d) = [(b3(i/10,a[0],b[0],c[0],d[0]), b3(i/10,a[1],b[1],c[1],d[1]), b3(i/10,a[2],b[2],c[2],d[2])) for i in range(11)]
+def limb(pts, r, sc) = sweep(circle2d(r, segs=12), pts, scales=sc, cap="round")
+# Doctor: long coat, one hand on a clipboard.
+_coat = revolve([(0,1.5),(1.12,1.5),(1.2,1.9),(1.0,3.0),(0.92,3.8),(1.08,4.7),(0.95,5.3),(0.42,5.6),(0,5.6)], segs=30) | scale(1,0.72,1)
+_sleeve = [limb([(1.0,0,5.15),(1.45,0.1,4.4),(1.35,0.55,3.65),(0.75,1.05,3.75)], 0.36, [1.0,1.05,1.0,1.1]), limb([(-1.0,0,5.15),(-1.42,0,4.2),(-1.4,0.1,3.2),(-1.32,0.2,2.75)], 0.36, [1.0,1.05,1.0,1.1])]
+_lapel = [tube([(s*0.5,0.45,5.45),(s*0.42,0.72,4.7),(s*0.12,0.72,3.7)], r=0.1, segs=8) for s in [-1,1]] + [tube([(0.02,0.74,3.7),(0.04,0.84,1.7)], r=0.05, segs=8)] + [box(0.5,0.12,0.5, at=(-0.55,0.78,2.7)) | bevel(all,0.05)]
+doctor_coat = fin(_coat | smooth_add(_sleeve, 0.18, voxel_size=0.12) | smooth_add(_lapel, 0.05, voxel_size=0.11))
+_head = sphere(1, segs=28, rings=20) | scale(0.66,0.72,0.82) | move(0,0.04,6.55)
+_face = [sphere(0.15, segs=12, rings=8) | scale(0.8,1.3,1.1) | move(0,0.76,6.45), sphere(0.18, segs=12, rings=8) | scale(0.6,1,1.2) | move(0.66,0,6.5), sphere(0.18, segs=12, rings=8) | scale(0.6,1,1.2) | move(-0.66,0,6.5), sphere(0.3, segs=14, rings=8) | scale(1,0.7,0.6) | move(0,0.52,5.98)]
+_hands = [sphere(0.27, segs=14, rings=10) | move(0.55,1.15,3.8), sphere(0.27, segs=14, rings=10) | scale(0.9,1,1.3) | move(-1.3,0.24,2.45)]
+doctor_skin = fin(union([_head | smooth_add(_face, 0.1, voxel_size=0.07), cyl(0.3,0.9,segs=16) | move(0,0,5.7)] + _hands))
+_trouser = [limb([(s*0.45,0,1.9),(s*0.47,0,1.0),(s*0.48,0,0.3)], 0.38, [1.0,0.95,0.95]) for s in [-1,1]]
+_shoe = [sphere(1, segs=16, rings=10) | scale(0.36,0.62,0.26) | move(s*0.48,0.2,0.24) for s in [-1,1]]
+doctor_dark = fin(union(_trouser + _shoe))
+_hair = sphere(1, segs=26, rings=18) | scale(0.74,0.80,0.80) | move(0,-0.06,6.72) | cut(box(2,1.6,1.4, at=(0,0.98,6.35)))
+doctor_hair = fin(_hair | smooth_add([sphere(0.3, segs=14, rings=10) | move(0.3,0.42,7.25), sphere(0.32, segs=14, rings=10) | move(-0.18,0.4,7.32), sphere(0.34, segs=14, rings=10) | move(0,-0.6,6.4)], 0.15, voxel_size=0.09))
+_steth = tube(bz((0.42,0.2,5.6),(0.6,0.9,5.2),(0.2,1.0,4.6),(0,0.92,4.0)), r=0.06, segs=8)
+_steth2 = tube(bz((-0.42,0.2,5.6),(-0.6,0.9,5.2),(-0.2,1.0,4.6),(0,0.92,4.0)), r=0.06, segs=8)
+_glasses = [torus(0.21,0.045,segs=20,rings=8) | rot(90,0,0) | move(s*0.27,0.72,6.62) for s in [-1,1]] + [box(1.0,0.12,1.35, at=(0.35,1.42,4.0)) | rot(0,0,0) | bevel(all,0.04), cyl(0.2,0.12,segs=16,axis=y) | move(0,0.95,3.9)]
+doctor_kit = fin(union([_steth,_steth2] + _glasses))
+# Macrophage: a big hungry blob with reaching feet and a ruffled mouth.
+_mb = sphere(2.0, segs=30, rings=22) | scale(1.05,1,1.05) | move(0,0,3.0)
+_mp = [limb([(1.5*cos(a),1.5*sin(a),2.6+0.5*sin(a*3)),(2.4*cos(a+0.15),2.4*sin(a+0.15),2.2+0.8*sin(a*3)),(3.1*cos(a+0.05),3.1*sin(a+0.05),2.5+1.2*sin(a*3))], 0.55, [1.3,0.85,0.55]) for a in [0.3,1.1,2.1,2.9,3.7,4.6,5.5]]
+_mr = [sphere(0.34, segs=12, rings=8) | move(0.95*cos(i*pi/5),1.85,3.2+0.8*sin(i*pi/5)) for i in range(10)]
+mac_body = fin(_mb | smooth_add(_mp, 0.5, voxel_size=0.17) | smooth_add(_mr, 0.2, voxel_size=0.16), 60)
+mac_core = fin(sphere(0.85, segs=22, rings=16) | scale(1.2,0.6,0.85) | move(0,1.55,3.2) | smooth_add(sphere(0.5, segs=16, rings=12) | move(0.55,1.65,3.5), 0.2, voxel_size=0.1))
+# Neutrophil: small, bristling, with a lobed nucleus on show.
+_nb = icosphere(1.75, subdiv=3) | move(0,0,3.0)
+_nh = [sphere(0.42, segs=14, rings=10) | move(1.72*sin(b)*cos(a+b*2),1.72*sin(b)*sin(a+b*2),3.0+1.72*cos(b)) for a in [0,1.05,2.09,3.14,4.19,5.24] for b in [0.7,1.5,2.4]]
+neutro_body = fin(_nb | smooth_add(_nh, 0.25, voxel_size=0.14), 60)
+neutro_core = fin(union([sphere(0.55, segs=18, rings=12) | move(-0.75,1.5,3.5)]) | smooth_add([sphere(0.5, segs=18, rings=12) | move(0.1,1.75,3.0), sphere(0.55, segs=18, rings=12) | move(0.85,1.45,3.6)], 0.3, voxel_size=0.1))
+# B cell: smooth, wearing a crown of Y-shaped antibodies.
+b_body = fin(sphere(1.8, segs=30, rings=22) | move(0,0,3.0) | smooth_add([sphere(0.5, segs=14, rings=10) | move(1.5*cos(a),1.5*sin(a),2.0) for a in [0.4,1.9,3.4,4.9]], 0.5, voxel_size=0.16), 60)
+def ymol(a, t) = union([tube([(0,0,1.6),(0,0,2.4)], r=0.14, segs=10), tube([(0,0,2.35),(0.5,0,2.95)], r=0.13, segs=10), tube([(0,0,2.35),(-0.5,0,2.95)], r=0.13, segs=10), sphere(0.2, segs=12, rings=8) | move(0.52,0,2.98), sphere(0.2, segs=12, rings=8) | move(-0.52,0,2.98)]) | rot(0,t,a) | move(0,0,3.0)
+b_arms = fin(union([ymol(a*60,75) for a in range(6)] + [ymol(a*90+30,32) for a in range(4)]))
+b_core = fin(sphere(0.95, segs=22, rings=16) | scale(1,0.5,1) | move(0,1.6,3.0))
+# Natural killer T cell: lean, plated, hooked claws.
+_kb = sphere(1.7, segs=28, rings=20) | scale(0.95,1.1,1.05) | move(0,0,3.0)
+_kr = [torus(1.62,0.2,segs=32,rings=10) | rot(90,0,0) | scale(1,1,1.05) | rot(0,0,a) | move(0,0,3.0) for a in [0,60,120]]
+nkt_body = fin(_kb | smooth_add(_kr, 0.18, voxel_size=0.14), 60)
+nkt_claws = fin(union([limb(bz((1.4*cos(a),1.4*sin(a),3.0+1.0*sin(a*2)),(2.9*cos(a),2.9*sin(a),4.2+1.3*sin(a*2)),(3.4*cos(a+0.25),3.4*sin(a+0.25),3.1+1.5*sin(a*2)),(2.6*cos(a+0.5),2.6*sin(a+0.5),2.1+1.5*sin(a*2))), 0.32, [1.4-1.25*i/10 for i in range(11)]) for a in [0.5,1.25,1.9,2.65,3.9,4.7,5.5]]))
+nkt_core = fin(sphere(0.8, segs=20, rings=14) | scale(1.1,0.55,0.9) | move(0,1.75,3.1))
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+doctor_coat = facet(doctor_coat, 0.0186)
+doctor_skin = facet(doctor_skin, 0.0608)
+doctor_dark = facet(doctor_dark, 0.1078)
+doctor_hair = facet(doctor_hair, 0.0199)
+doctor_kit = facet(doctor_kit, 0.2467)
+mac_body = facet(mac_body, 0.0265)
+mac_core = facet(mac_core, 0.0132)
+neutro_body = facet(neutro_body, 0.0463)
+neutro_core = facet(neutro_core, 0.0146)
+b_body = facet(b_body, 0.0114)
+b_arms = facet(b_arms, 0.0909)
+b_core = facet(b_core, 0.0756)
+nkt_body = facet(nkt_body, 0.0311)
+nkt_claws = facet(nkt_claws, 0.0970)
+nkt_core = facet(nkt_core, 0.0970)

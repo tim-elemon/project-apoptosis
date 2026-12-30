@@ -1,0 +1,23 @@
+# B-Cell antibody sniper: long ivory bone, Y-shaped antibody prongs, blue tendons, optic, glowing core.
+_spine = revolve([(0,-0.62),(0.06,-0.60),(0.105,-0.50),(0.115,-0.30),(0.105,-0.04),(0.085,0.20),(0.066,0.42),(0.056,0.76),(0.052,1.02),(0.082,1.08),(0.086,1.14),(0.058,1.17),(0.034,1.16),(0.030,1.02),(0,1.02)], segs=30) | rot(-90,0,0) | move(0,0,0.34)
+_knob = [torus(0.112-0.0085*i, 0.020, segs=24, rings=8) | rot(90,0,0) | move(0,-0.42+i*0.22,0.34) for i in range(7)]
+def prong(s) = sweep(circle2d(0.026, segs=10), [(s*0.05,0.24,0.34),(s*0.125,0.42,0.36),(s*0.165,0.62,0.37),(s*0.15,0.84,0.36),(s*0.10,1.02,0.345)], scales=[1.2,1.1,1.0,1.1,0.5], cap="round")
+_stock = sphere(0.10, segs=18, rings=12) | scale(0.62,0.7,1.7) | move(0,-0.68,0.27)
+_cheek = sphere(0.075, segs=16, rings=10) | scale(0.75,2.0,0.6) | move(0,-0.40,0.45)
+_scope = revolve([(0,-0.20),(0.040,-0.20),(0.060,-0.15),(0.044,-0.04),(0.044,0.16),(0.066,0.27),(0.070,0.36),(0.054,0.36),(0.048,0.31),(0,0.31)], segs=24) | rot(-90,0,0) | move(0,0.08,0.55)
+receiver = _spine | smooth_add(_knob, 0.025, voxel_size=0.019) | smooth_add(prong(1), 0.03, voxel_size=0.019) | smooth_add(prong(-1), 0.03, voxel_size=0.019)
+  | smooth_add(_stock, 0.05, voxel_size=0.019) | smooth_add(_cheek, 0.04, voxel_size=0.019) | smooth_add(_scope, 0.01, voxel_size=0.019)
+  | smooth_add([cyl(0.024,0.16,segs=10) | move(0,-0.03,0.47), cyl(0.022,0.16,segs=10) | move(0,0.24,0.46)], 0.03, voxel_size=0.019)
+def tendon(x, z, w) = sweep(circle2d(0.022, segs=8), [(x*0.7,-0.36,0.27),(x+w,-0.12,z),(x-w,0.12,z+0.01),(x+w,0.36,z+0.035),(x*0.7,0.58,0.29)], scales=[0.6,1.1,1.1,1.0,0.4], cap="round")
+muscle = tendon(0, 0.215, 0.012) | smooth_add(tendon(0.05, 0.235, -0.01), 0.015, voxel_size=0.013) | smooth_add(tendon(-0.05, 0.235, 0.01), 0.015, voxel_size=0.013)
+grip = sweep(ellipse2d(0.046, 0.062, segs=14), [(0,-0.20,0.26),(0,-0.25,0.15),(0,-0.30,0.04),(0,-0.35,-0.06)], scales=[0.9,1.05,0.95,1.15], cap="round")
+  | smooth_add([torus(0.053, 0.015, segs=16, rings=6) | scale(0.9,1.15,1) | rot(-24,0,0) | move(0,-0.235-0.034*i,0.18-0.068*i) for i in range(3)], 0.015, voxel_size=0.014)
+scope_lens = sphere(0.050, segs=20, rings=12) | scale(1,0.35,1) | move(0,0.405,0.55)
+chamber = sphere(0.080, segs=22, rings=14) | scale(1.45,1.5,0.85) | move(0,0.08,0.365)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+receiver = facet(receiver, 0.0511)
+muscle = facet(muscle, 0.0458)
+grip = facet(grip, 0.0260)
+scope_lens = facet(scope_lens, 0.0545)
+chamber = facet(chamber, 0.1063)

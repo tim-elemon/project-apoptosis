@@ -1,0 +1,15 @@
+# Staphylococcus aureus: grape cluster, every coccus with its division groove.
+def coccus(r, x, y, z, a) = sphere(r, segs=24, rings=16) | smooth_cut(torus(r*1.04, 0.045, segs=24, rings=8) | rot(a, a*0.7, 0), 0.04, voxel_size=0.036) | move(x, y, z)
+cluster = coccus(0.31, 0.0, 0.02, 0.55, 80)
+  | smooth_add(coccus(0.29, 0.35, 0.14, 0.52, 20), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.28, -0.33, 0.18, 0.50, 130), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.27, 0.15, -0.35, 0.48, 60), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.27, -0.23, -0.29, 0.58, 160), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.27, 0.06, 0.12, 0.90, 40), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.25, -0.18, -0.02, 0.20, 100), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.24, 0.27, -0.12, 0.80, 10), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.20, -0.33, -0.04, 0.84, 70), 0.035, voxel_size=0.044)
+  | smooth_add(coccus(0.18, 0.24, 0.02, 0.22, 110), 0.035, voxel_size=0.044)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+cluster = facet(cluster, 0.0499)

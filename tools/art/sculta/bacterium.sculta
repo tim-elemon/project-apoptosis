@@ -1,0 +1,14 @@
+# E. coli: wrinkled rod, puckered mouth around the weakpoint, three-strand flagellum. Z-up, +Y forward.
+_prof = [(0,-0.92),(0.12,-0.90),(0.24,-0.84),(0.33,-0.74),(0.385,-0.62),(0.40,-0.48),(0.40,-0.24),(0.40,0),(0.40,0.24),(0.40,0.46),(0.385,0.60),(0.33,0.74),(0.24,0.84),(0.12,0.90),(0,0.92)]
+_lip = [sphere(0.115, segs=14, rings=10) | scale(1.0,1.5,0.9) | move(0.27*cos(i*pi/4), 0.76, 0.55+0.27*sin(i*pi/4)) for i in range(8)]
+_ridge = [torus(0.392, 0.05, segs=40, rings=8) | rot(90+8*(i%2)-4, 0, 6*(i%3)-6) | move(0, -0.52+i*0.21, 0.55) for i in range(5)]
+_wart = [sphere(0.05+0.018*(i%3), segs=10, rings=8) | move(0.40*cos(i*2.399), -0.62+i*0.05, 0.55+0.40*sin(i*2.399)) for i in range(20)]
+body = revolve(_prof, segs=40) | rot(-90,0,0) | move(0,0,0.55)
+  | smooth_add(_lip, 0.07, voxel_size=0.04) | smooth_add(_ridge, 0.06, voxel_size=0.04) | smooth_add(_wart, 0.05, voxel_size=0.04)
+  | smooth_cut(sphere(0.23, segs=24, rings=16) | move(0,0.98,0.55), 0.06, voxel_size=0.04)
+def wave(ph) = sweep(circle2d(0.055, segs=8), [((0.07+0.007*i)*sin(i*0.75+ph), -0.70-i*0.135, 0.55+(0.07+0.006*i)*cos(i*0.75+ph)) for i in range(15)], scales=[1.25,1.0,0.9,0.8,0.6])
+flagellum = wave(0) | smooth_add(wave(2.1), 0.03, voxel_size=0.03) | smooth_add(wave(4.2), 0.03, voxel_size=0.03)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+body = facet(body, 0.0184)
+flagellum = facet(flagellum, 0.0012)

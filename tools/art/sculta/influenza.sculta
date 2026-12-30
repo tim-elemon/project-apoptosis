@@ -1,0 +1,9 @@
+# Influenza: a small shell bristling with knobbed spikes. Z-up, +Y forward.
+_d = [(sqrt(1-(1-(i+0.5)/13)*(1-(i+0.5)/13))*cos(i*2.399), sqrt(1-(1-(i+0.5)/13)*(1-(i+0.5)/13))*sin(i*2.399), 1-(i+0.5)/13) for i in range(26)]
+_far = [(x, y, z) for (x, y, z) in _d if y < 0.72]
+body = icosphere(0.40, subdiv=2) | move(0,0,0.55) | smooth_cut(sphere(0.21, segs=16, rings=12) | move(0,0.44,0.55), 0.04, voxel_size=0.035)
+spikes = union([tube([(0.34*x,0.34*y,0.55+0.34*z),(0.56*x,0.56*y,0.55+0.56*z)], r=0.035, segs=5) for (x, y, z) in _far] + [icosphere(0.085, subdiv=0) | move(0.60*x,0.60*y,0.55+0.60*z) for (x, y, z) in _far])
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+body = facet(body, 0.0106)
+spikes = facet(spikes, 0.5290)

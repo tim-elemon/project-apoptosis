@@ -1,0 +1,26 @@
+# The heart on its pedestal (Z-up, meters).
+
+def lobe(r, x, y, z) = sphere(r, segs=24, rings=14) | scale(0.9, 1.0, 1.25) | move(x, y, z)
+
+pedestal = cyl(1.35, 0.35, segs=32, z0=0)
+  | add(cyl(1.05, 0.32, segs=32, z0=0.32))
+  | bevel(top_rim, 0.06, segs=2)
+  | mat("membrane_base", color=(0.55, 0.24, 0.32), metallic=0.0, roughness=0.72)
+
+core = lobe(0.85, -0.25, 0, 2.0)
+  | add(lobe(0.75, 0.32, 0.05, 1.9))
+  | add(sphere(0.72, segs=24, rings=14) | scale(1.0, 0.9, 1.1) | move(0, 0, 1.43))
+  | add(cyl(0.22, 0.75, segs=18) | rot(18, 0, 0) | move(-0.28, -0.1, 2.9))
+  | add(cyl(0.16, 0.62, segs=18) | rot(-14, 16, 0) | move(0.22, 0.12, 2.8))
+  | add(cyl(0.14, 0.55, segs=18) | rot(6, -24, 0) | move(0.45, -0.12, 2.65))
+  | align_z0(0.64)
+  | mat("organ_core", color=(0.86, 0.26, 0.36), metallic=0.0, roughness=0.48)
+
+ring_band = torus(1.2, 0.11, segs=32, rings=12)
+  | move(0, 0, 0.46)
+  | mat("vessel_ring", color=(0.72, 0.18, 0.28), metallic=0.0, roughness=0.58)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+core = facet(core, 0.2823)
+ring_band = facet(ring_band, 0.2474)
+pedestal = facet(pedestal, 0.3481)

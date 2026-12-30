@@ -1,0 +1,11 @@
+# Aspergillus: a swollen head packed with spores, about to burst, on a stalk. Z-up, +Y forward.
+_d = [(sqrt(1-(1-(i+0.5)/17)*(1-(i+0.5)/17))*cos(i*2.399), sqrt(1-(1-(i+0.5)/17)*(1-(i+0.5)/17))*sin(i*2.399), 1-(i+0.5)/17) for i in range(34)]
+_far = [(x, y, z) for (x, y, z) in _d if y < 0.78 and y > -0.85]
+body = icosphere(0.42, subdiv=2) | move(0,0.1,0.55) | smooth_cut(sphere(0.22, segs=16, rings=12) | move(0,0.56,0.55), 0.04, voxel_size=0.04)
+spores = union([icosphere(0.125+0.02*(i%3), subdiv=1) | move(0.47*_far[i][0],0.1+0.47*_far[i][1],0.55+0.47*_far[i][2]) for i in range(len(_far))] + [icosphere(0.08, subdiv=0) | move(0.62*_far[i][0],0.1+0.62*_far[i][1],0.55+0.62*_far[i][2]) for i in range(0, len(_far), 2)])
+tail = sweep(circle2d(0.11, segs=6), [(0.05*sin(i*1.1), -0.25-i*0.16, 0.55+0.06*sin(i*0.8)) for i in range(7)], scales=[1.5,1.0,0.9,0.8,1.0], cap="round")
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+body = facet(body, 0.0149)
+spores = facet(spores, 0.1620)
+tail = facet(tail, 0.3235)

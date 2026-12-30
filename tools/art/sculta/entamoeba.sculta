@@ -1,0 +1,11 @@
+# Entamoeba: a huge sagging amoeba that pulls itself along on blunt feet. Z-up, +Y forward.
+def foot(a, z, l) = sweep(circle2d(0.21, segs=8), [(0.35*cos(a),0.35*sin(a),0.6+z*0.3),(0.62*cos(a),0.62*sin(a),0.55+z*0.6),(l*cos(a+0.12),l*sin(a+0.12),0.5+z)], scales=[1.3,1.05,0.7], cap="round")
+_mouth = [sphere(0.15, segs=10, rings=8) | move(0.30*cos(i*pi/3.5), 0.66, 0.62+0.28*sin(i*pi/3.5)) for i in range(7)]
+_warts = [sphere(0.12+0.04*(i%3), segs=8, rings=6) | move(0.56*cos(i*2.399), -0.45+i*0.09, 0.62+0.50*sin(i*2.399)) for i in range(9)]
+body = sphere(0.66, segs=20, rings=14) | scale(1.0,1.1,0.86) | move(0,0,0.62)
+  | smooth_add([foot(-0.35,-0.25,1.02), foot(0.15,0.12,0.98), foot(2.95,0.15,1.0), foot(3.55,-0.28,1.04), foot(4.2,0.1,1.1), foot(5.1,-0.2,1.12), foot(4.7,0.42,1.0)], 0.16, voxel_size=0.07)
+  | smooth_add(_mouth, 0.08, voxel_size=0.06) | smooth_add(_warts, 0.08, voxel_size=0.06)
+  | smooth_cut(sphere(0.27, segs=16, rings=12) | move(0,0.92,0.62), 0.05, voxel_size=0.055)
+# Low poly: how much of each part's mesh stays, flat facets like the arena's.
+def facet(m, keep) = m | decimate(keep) | flat() | unwrap(angle=40, margin=0.01)
+body = facet(body, 0.0472)
