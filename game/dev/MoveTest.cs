@@ -107,7 +107,7 @@ public partial class MoveTest : Node3D
         var player = PerStep(() => body.Step(1 / 120.0, new Movement.Wish(Vector3.Forward, Vector3.Forward, false, false)));
         body.Free();
         GD.Print($"garbage per step: arena {arena:0.0} KB, player {player:0.0} KB");
-        return arena < 1 && player < 16;
+        return arena < 1 && player < 4;
     }
 
     // Bots fall all over the moving heart and run, jump, dash and slide wherever they like. One that cannot get three

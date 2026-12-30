@@ -101,8 +101,17 @@ public partial class Arena : Node3D
         }
     }
 
+    private double _sinceTidy;
+
     public override void _Process(double delta)
     {
+        // Little and often: .NET would let the garbage pile up for a minute and then stop the game for up to 190 ms.
+        _sinceTidy += delta;
+        if (_sinceTidy > 1)
+        {
+            _sinceTidy = 0;
+            GC.Collect(1);
+        }
         // Between the last two physics steps, like the player's eyes.
         var now = Now - (1 - Engine.GetPhysicsInterpolationFraction()) / Engine.PhysicsTicksPerSecond;
         _veins?.SetShaderParameter("glow", VeinLight * Tuning.Visuals.VeinGlow * (1 + (Still ? 0 : 0.65 * OrganMotion.Pulse(StageId, now * Tuning.Arena.Speed)) * Tuning.Visuals.VeinPulse));

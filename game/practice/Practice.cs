@@ -86,10 +86,13 @@ public partial class Practice : Node3D
     }
 
     private readonly Queue<double> _frames = new();
+    private ulong _lastFrame = Time.GetTicksUsec();
 
     public override void _Process(double delta)
     {
-        _frames.Enqueue(delta);
+        var now = Time.GetTicksUsec(); // not delta: Godot smooths it, which hides a freeze
+        _frames.Enqueue((now - _lastFrame) / 1000.0);
+        _lastFrame = now;
         if (_frames.Count > 2000)
             _frames.Dequeue();
         var body = _player.Body;
@@ -99,7 +102,7 @@ public partial class Practice : Node3D
             WASD run   Space jump (hold to hop)   Shift dash   C or Ctrl slide   Space at a wall: wall jump
             R back to the start   H hold the arena still   L change the floor
             - / + mouse speed ({Player.MouseSpeed:0.00})   Esc free the mouse
-            speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   dashes {new string('●', (int)body.Dashes)}{new string('○', (int)(Rules.Tuning.Movement.Dashes - Math.Floor(body.Dashes)))}   {Engine.GetFramesPerSecond()} fps   longest frame {_frames.Max() * 1000:0} ms
+            speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   dashes {new string('●', (int)body.Dashes)}{new string('○', (int)(Rules.Tuning.Movement.Dashes - Math.Floor(body.Dashes)))}   {Engine.GetFramesPerSecond()} fps   longest frame {_frames.Max():0} ms
             """;
     }
 }
