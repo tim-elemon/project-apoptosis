@@ -20,6 +20,8 @@ public partial class FightTest : Node3D
         GD.Print(good ? "ok      " : "FAILED  ", what);
     }
 
+    private float Free(Vector3 eye, Vector3 way) => _match.Cast(eye, way.Normalized() * 200, false) is { } hit ? hit.At.DistanceTo(eye) : 200;
+
     private async Task Steps(double seconds)
     {
         for (var i = 0; i < seconds * 120; i++)
@@ -98,12 +100,14 @@ public partial class FightTest : Node3D
         var landed = "";
         _match.Landed += how => landed = how;
         _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
+        _arena.Still = true; // or the lane chosen now is another one later
         await Steps(1);
+        await Until(() => _player.Body.Grounded, 5);
 
         // The way it can see furthest, so that nothing stands between it and what it aims at.
         var eye = me.Face;
         var way = Enumerable.Range(0, 64).Select(i => new Vector3(Mathf.Sin(i * 0.1f), 0.12f, Mathf.Cos(i * 0.1f)).Normalized())
-            .MaxBy(w => _match.Cast(eye, w * 200, false) is { } hit ? hit.At.DistanceTo(eye) : 200);
+            .MaxBy(w => Math.Min(Free(eye, w), Free(eye, w * 70 + Vector3.Up * 3))); // also just above, for the hook that misses
         me.Look = new Vector3(way.X, 0, way.Z).Normalized();
 
         var foe = _match.Spawn("Staphylococcus", eye + way * 25);
@@ -141,11 +145,11 @@ public partial class FightTest : Node3D
         _match.Fire(me.Face, foe.Middle - me.Face);
         Check(foe.Hp == 0 && me.AbilityReadyAt <= _match.Now, "a quick kill gives the hook back");
 
-        for (var i = 0; i < 3; i++)
-            _match.Spawn(new[] { "Staphylococcus", "Streptococcus", "Salmonella" }[i], me.Face + way * 60 + new Vector3(i * 8 - 8, 12, 0));
-        await Steps(0.3);
-        var from = me.Body.GlobalPosition;
         var wall = _match.Cast(me.Face, way * 240, false)!.Value.At;
+        for (var i = 0; i < 3; i++)
+            _match.Spawn(new[] { "Staphylococcus", "Streptococcus", "Salmonella" }[i], wall - way * 25 + new Vector3(i * 8 - 8, 12, 0)); // above the lane, where the player arrives
+        await Steps(0.1);
+        var from = me.Body.GlobalPosition;
         _match.Ability(me.Face, way);
         waited = await Until(() => _player.Body.Reeling, 0.2);
         await Until(() => !_player.Body.Reeling, 4);
