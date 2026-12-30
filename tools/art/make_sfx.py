@@ -356,7 +356,16 @@ if __name__ == "__main__":
         check(name, a, True)
         wavfile.write(out / f"cue_{name}.wav", RATE, (a * 32767).astype(np.int16))
 
-    for name, raw in squishes():
-        a = finish(name, raw)
+    def loud(a):
+        return np.sqrt(np.mean(a[: RATE // 6] ** 2))
+
+    wet = {name: finish(name, raw) for name, raw in squishes()}
+    for name, a in wet.items():
+        # A pair of feet: the steps of one wetness are equally loud. Pushed into saturation until they are.
+        most = max(loud(b) for other, b in wet.items() if other[:-1] == name[:-1])
+        drive = 0.1
+        while name.startswith("step") and loud(a) < most * 0.97 and drive < 6:
+            a = np.tanh(wet[name] * drive) / np.tanh(drive) * 0.94
+            drive += 0.1
         check(name, a)
         wavfile.write(out / f"{name}.wav", RATE, (a * 32767).astype(np.int16))

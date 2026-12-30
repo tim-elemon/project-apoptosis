@@ -23,7 +23,7 @@ public partial class Match
     public Board Board { get; private set; } = new(Phase.Testing, 0, 0, 1, 1, 0, 0, "");
 
     private WaveState _state = new(1);
-    private double _untilWave, _untilSpawn, _mended, _reportUntil;
+    private double _untilWave, _untilSpawn, _mended, _healed;
     private int _substitute;
 
     public bool Over => Board.Phase is Phase.Victory or Phase.Defeat;
@@ -70,6 +70,17 @@ public partial class Match
         foreach (var f in Fighters.Values)
             if (f.Hp <= 0 && Now >= f.RespawnAt && !Over)
                 Revive(f);
+        // Roblox gives every body back 1% a second.
+        _healed += dt;
+        if (_healed >= 1)
+        {
+            _healed--;
+            foreach (var f in Fighters.Values.Where(f => f.Hp is > 0 and < Fighter.MaxHp))
+            {
+                f.Hp = Math.Min(Fighter.MaxHp, f.Hp + Fighter.MaxHp / 100);
+                Sync(f);
+            }
+        }
         switch (_state.Phase)
         {
             case Phase.Wave:

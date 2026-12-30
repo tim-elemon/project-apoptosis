@@ -22,6 +22,7 @@ public partial class Practice : Node3D
     private Player _player = null!; // from the start of a match, as the text
     private Label _text = null!;
     private Match? _match;
+    private bool _joining;
     private CanvasLayer _menu = null!;
 
     public override void _Ready()
@@ -98,12 +99,28 @@ public partial class Practice : Node3D
             Callable.From(() => GetTree().ReloadCurrentScene()).CallDeferred();
         };
         if (how == "join")
+        {
+            // Nothing to do until the host has answered.
+            _player.Busy = _joining = true;
+            var wait = new CenterContainer();
+            _menu.AddChild(wait);
+            wait.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            Ui.Outline(Ui.Label(wait, new Rect2(0, 0, 400, 50), 30, Ui.Text, "JOINING ..."));
+            match.Placed += _ =>
+            {
+                if (_joining)
+                    _player.Busy = _joining = false;
+                if (IsInstanceValid(wait))
+                    wait.QueueFree();
+            };
             match.JoinAt(Shoot.Arg("address", "127.0.0.1"), "NKT", Level);
+        }
         else if (Shoot.Arg("shoot", "") == "" || Shoot.Arg("open", "") != "")
             match.Open(); // if another game here has it open already, this one is played alone
         _player.Body.SpeedMult = match.Join(Multiplayer.GetUniqueId(), _player.Body, "NKT", Level).Bonus.Move;
         _player.Match = match;
         AddChild(_player);
+        _player.Place(_arena.SpawnPos + Vector3.Up * 4, Mathf.Pi);
         AddChild(Hooks.Create(match, _player));
         if (Shoot.Arg("hud", Shoot.Arg("clean", "") == "" ? "1" : "") != "")
             AddChild(new Hud { Match = match, Player = _player });
@@ -138,7 +155,7 @@ public partial class Practice : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { Pressed: true } && _player.Busy && _match is { Over: false })
+        if (_match is { Over: false, Me.Hp: > 0 } && !_joining && e is InputEventMouseButton { Pressed: true } && _player.Busy)
         {
             Input.MouseMode = Input.MouseModeEnum.Captured;
             _player.Busy = false;

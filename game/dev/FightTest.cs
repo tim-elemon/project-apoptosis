@@ -104,6 +104,16 @@ public partial class FightTest : Node3D
         await Steps(1);
         await Until(() => _player.Body.Grounded, 5);
 
+        me.Hp = 50;
+        await Steps(3.05);
+        Check(me.Hp is >= 53 and <= 54, $"health comes back, 1 a second: {me.Hp} after 3 s from 50");
+        me.Ammo = 0;
+        Input.ActionPress("fire");
+        await Until(() => me.ReloadUntil > 0, 1);
+        Input.ActionRelease("fire");
+        Check(me.ReloadUntil > 0, "firing an empty gun reloads it");
+        await Until(() => me.ReloadUntil == 0, 5);
+
         // The way it can see furthest, so that nothing stands between it and what it aims at.
         var eye = me.Face;
         var way = Enumerable.Range(0, 64).Select(i => new Vector3(Mathf.Sin(i * 0.1f), 0.12f, Mathf.Cos(i * 0.1f)).Normalized())

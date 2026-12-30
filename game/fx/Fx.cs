@@ -64,6 +64,7 @@ public partial class Fx : Node3D
 
     private struct Splat
     {
+        public Node3D? On; // moves along with it, and `At` is seen from there
         public Vector3 At, Speed;
         public Color Color;
         public float Size, Turn, Spin, Age, Life;
@@ -179,8 +180,8 @@ public partial class Fx : Node3D
     }
 
     /// <summary>One splat that stays where it is: a muzzle flash.</summary>
-    public static void Spark(Vector3 at, Color color, float size, float life) =>
-        _here?._splats.Add(new Splat { At = at, Color = color.SrgbToLinear(), Size = size, Turn = Rand(0, Mathf.Tau), Life = life });
+    public static void Spark(Node3D on, Vector3 at, Color color, float size, float life) =>
+        _here?._splats.Add(new Splat { On = on, At = at, Color = color.SrgbToLinear(), Size = size, Turn = Rand(0, Mathf.Tau), Life = life });
 
     /// <summary>A torn ring that opens to that many studs.</summary>
     public static void OpenRing(Vector3 at, Color color, float radius, float life) =>
@@ -293,12 +294,13 @@ public partial class Fx : Node3D
             s.Age += dt / s.Life;
             if (Gone(_splats, i, s.Age))
                 continue;
-            s.Speed = s.Speed * MathF.Pow(2, -2.5f * dt) + Vector3.Down * 55 * dt;
+            if (s.On == null)
+                s.Speed = s.Speed * MathF.Pow(2, -2.5f * dt) + Vector3.Down * 55 * dt;
             s.At += s.Speed * dt;
             s.Turn += s.Spin * dt;
             _splats[i] = s;
             var size = s.Size * (s.Age < 0.15f ? 0.5f + s.Age / 0.3f : s.Age < 0.6f ? 1 - (s.Age - 0.15f) / 0.45f * 0.2f : 0.8f * (1 - s.Age) / 0.4f);
-            _splatCloud.Add(Basis.Identity.Scaled(Vector3.One * size), s.At, s.Color with { A = Math.Min(1, (1 - s.Age) * 5) }, s.Turn);
+            _splatCloud.Add(Basis.Identity.Scaled(Vector3.One * size), s.On is { } on && IsInstanceValid(on) ? on.ToGlobal(s.At) : s.At, s.Color with { A = Math.Min(1, (1 - s.Age) * 5) }, s.Turn);
         }
         for (var i = _rings.Count - 1; i >= 0; i--)
         {

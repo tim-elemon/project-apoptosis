@@ -59,8 +59,9 @@ public partial class Player : Node3D
     {
         if (Dead || Busy)
         {
-            if (Dead && (e.IsActionPressed("left") || e.IsActionPressed("right")))
-                _watched += e.IsActionPressed("left") ? -1 : 1;
+            // Not the stick: each of its movements would count as a press.
+            if (Dead && e is not InputEventJoypadMotion)
+                Switch((e.IsActionPressed("right") || e.IsActionPressed("next") ? 1 : 0) - (e.IsActionPressed("left") || e.IsActionPressed("previous") ? 1 : 0));
             return;
         }
         if (e is InputEventMouseMotion mouse && Input.MouseMode == Input.MouseModeEnum.Captured)
@@ -96,7 +97,10 @@ public partial class Player : Node3D
             me.Look = Basis.FromEuler(new Vector3(0, _yaw, 0)) * Vector3.Forward;
         Match?.Facing(_yaw, _pitch);
         if (Dead)
+        {
+            Body.Stop();
             return;
+        }
         Body.Step(delta, Busy ? new Movement.Wish(Vector3.Zero, Vector3.Forward, false, false) : Want());
     }
 
@@ -117,6 +121,9 @@ public partial class Player : Node3D
 
     /// <summary>Whom I watch while I am dead; null for the organ.</summary>
     public Fighter? Watched { get; private set; }
+
+    /// <summary>Watches the next teammate, or the one before.</summary>
+    public void Switch(int by) => _watched += by;
 
     private int _watched;
     private double _circle;
@@ -154,8 +161,14 @@ public partial class Player : Node3D
         }
         if (_cooldown > 0)
             _cooldown -= dt;
-        if (!Input.IsActionPressed("fire") || Busy || _cooldown > 0 || me.ReloadUntil > 0 || me.Ammo <= 0 || me.Hp <= 0)
+        if (!Input.IsActionPressed("fire") || Busy || _cooldown > 0 || me.ReloadUntil > 0 || me.Hp <= 0)
             return;
+        if (me.Ammo <= 0) // came back to life with an empty gun
+        {
+            _cooldown = 0.3; // or it would ask every frame until the host has answered
+            Match!.Reload();
+            return;
+        }
         _cooldown += me.FireCooldown; // adding keeps the leftover part of a frame, so the rate does not depend on the screen
         var climb = 1.5 * me.Mode.RecoilPitch * F.Recoil * (1 - _ads * 0.35);
         _recoilPitch.Punch(climb);

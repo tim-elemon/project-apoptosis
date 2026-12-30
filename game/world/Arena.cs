@@ -16,7 +16,7 @@ public partial class Arena : Node3D
     private const float FastestCarry = 40; // a hitch must not fling anyone
     private const float Near = 110;
     private const float OrganLight = 2.4f; // the lamp inside of it shines through
-    private const float NeonLight = 20;
+    private const float NeonLight = 12;
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.

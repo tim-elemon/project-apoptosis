@@ -57,6 +57,7 @@ public partial class JoinTest : Node3D
         var me = _match.Join(Multiplayer.GetUniqueId(), _player.Body, "NKT", 4);
         _player.Match = _match;
         AddChild(_player);
+        AddChild(Hooks.Create(_match, _player));
         _match.Begin();
         if (!_joins)
             _match.Spawn("Streptococcus", _arena.Organ + new Vector3(60, 60, 0)); // before the guest is here
@@ -76,6 +77,8 @@ public partial class JoinTest : Node3D
             var shells = me.Ammo;
             _match.Fire(me.Face, foe.Middle - me.Face);
             Check(await Until(() => me.Ammo == shells - 1, 3), "a shot counts");
+            _match.Ability(me.Face, _match.Enemies[^1].Middle - me.Face);
+            Check(await Until(() => _match.Enemies.Exists(e => e.OnHook) || me.AbilityReadyAt > 0, 3), "throws the hook, and leaves with it");
         }
         else
         {
@@ -83,6 +86,11 @@ public partial class JoinTest : Node3D
             Check(await Until(() => mate.Ammo < shells, 15), "sees the guest shoot");
         }
         if (!_joins)
+        {
             Check(await Until(() => _match.Fighters.Count == 1, 15), "the guest has left");
+            var steps = 0;
+            await Until(() => ++steps > 60, 5); // an error in here fails the check
+            Check(_match.Enemies.All(e => !e.OnHook), "and what hung on their hook is free");
+        }
     }
 }

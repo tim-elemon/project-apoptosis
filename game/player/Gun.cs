@@ -57,7 +57,7 @@ public partial class Gun : Node3D
         _kickBack.Punch(mode.RecoilKick * F.GunKick);
         _kickTurn.Punch(mode.RecoilKick * 0.45 * F.GunKick * (1 - ads * 0.5));
         _flash = 0.045;
-        Fx.Spark(GlobalTransform * Muzzle, FlashColor, 1.1f, 0.06f);
+        Fx.Spark(this, Muzzle, Match.ColorOf(mode).Lerp(Colors.White, 0.35f), 1.1f, 0.06f);
     }
 
     public void Jolt(double strength) => _kickBack.Punch(0.3 * strength);

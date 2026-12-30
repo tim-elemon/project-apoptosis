@@ -15,7 +15,10 @@ public static class Ui
     private const float LetterSize = 0.9f;
 
     public static Font Title { get; } = GD.Load<Font>("res://assets/fonts/FredokaOne-Regular.ttf");
-    public static Font Body { get; } = GD.Load<Font>("res://assets/fonts/Nunito.ttf");
+    public static Font Body { get; } = new FontVariation
+    {
+        BaseFont = GD.Load<Font>("res://assets/fonts/Nunito.ttf"), VariationOpentype = new Godot.Collections.Dictionary { [TextServerManager.GetPrimaryInterface().NameToTag("wght")] = 400 }, // it is hair-thin on its own
+    };
 
     public static Label Label(Control parent, Rect2 at, int size, Color color, string text = "", HorizontalAlignment align = HorizontalAlignment.Center)
     {
@@ -59,9 +62,14 @@ public static class Ui
     }
 
     /// <summary>A dark glossy plate with two drops of fat on it.</summary>
-    public static Panel Plate(Control parent, Rect2 at, float radius, Color? accent = null)
+    public static Panel Plate(Control parent, Rect2 at, float radius, Color? accent = null, bool drops = true)
     {
         var plate = Panel(parent, at, Box(Glass with { A = 0.84f }, radius, (accent ?? FleshBorder) with { A = accent == null ? 0.82f : 0.88f }, 2));
+        var sheen = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/hud/sheen.gdshader") };
+        sheen.SetShaderParameter("size", at.Size);
+        plate.Material = sheen;
+        if (!drops)
+            return plate;
         var drop = Box(Gold with { A = 0.75f }, 2, Ink with { A = 0.65f }, 1);
         Panel(plate, new Rect2(7, 7, 5, 4), drop);
         Panel(plate, new Rect2(at.Size.X - 12, at.Size.Y - 11, 4, 5), drop);

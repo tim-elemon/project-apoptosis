@@ -75,6 +75,12 @@ public partial class Hooks : Node3D
         for (var i = _thrown.Count - 1; i >= 0; i--)
         {
             var h = _thrown[i];
+            if (!IsInstanceValid(h.Owner.Body)) // left the match
+            {
+                h.Claw.QueueFree();
+                _thrown.RemoveAt(i);
+                continue;
+            }
             h.Age += delta;
             var reeling = Mine(h.Owner) && _player.Body.Reeling;
             var hand = Hand(h.Owner);

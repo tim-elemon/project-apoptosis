@@ -76,6 +76,9 @@ public partial class Movement : CharacterBody3D
         _launch = null;
     }
 
+    /// <summary>Lets go of everything, as a dead body does.</summary>
+    public void Stop() => Sliding = Reeling = false;
+
     /// <summary>Throws the player. The only way to do it from outside.</summary>
     public void Launch(Vector3 velocity) => _launch = velocity;
 

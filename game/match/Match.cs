@@ -59,6 +59,8 @@ public partial class Match : Node3D
     {
         get
         {
+            if (Over)
+                return null;
             var id = Multiplayer.GetRemoteSenderId();
             return Fighters.GetValueOrDefault(id == 0 ? Host : id) is { Hp: > 0 } alive ? alive : null;
         }
@@ -259,6 +261,8 @@ public partial class Match : Node3D
     [Rpc(CallLocal = true)]
     private void ShowSpawn(string id, int no, Vector3 at)
     {
+        if (Enemies.Exists(e => e.No == no))
+            return; // came while I was joining, and then again with the list of all
         var enemy = Enemy.Create(Rules.Enemies.All[id], no, at, Arena.Organ, Level, Now);
         Enemies.Add(enemy);
         AddChild(enemy);

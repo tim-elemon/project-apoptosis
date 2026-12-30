@@ -55,6 +55,18 @@ public partial class Match
         Multiplayer.ConnectedToServer += _knock;
         Multiplayer.ConnectionFailed += NobodyThere;
         Multiplayer.ServerDisconnected += HostGone;
+        GetTree().CreateTimer(5).Connect(SceneTreeTimer.SignalName.Timeout, Callable.From(() =>
+        {
+            if (IsInstanceValid(this) && IsInsideTree())
+                GiveUp();
+        }));
+    }
+
+    // The network itself only gives up after half a minute.
+    private void GiveUp()
+    {
+        if (Multiplayer.MultiplayerPeer.GetConnectionStatus() != MultiplayerPeer.ConnectionStatus.Connected)
+            NobodyThere();
     }
 
     private bool _open;
@@ -124,8 +136,10 @@ public partial class Match
     [Rpc(CallLocal = true)]
     private void ShowLeft(int id)
     {
-        if (Fighters.Remove(id, out var gone))
-            gone.Body.QueueFree();
+        if (!Fighters.Remove(id, out var gone))
+            return;
+        gone.Hp = 0; // lets go of whatever hangs on their hook
+        gone.Body.QueueFree();
     }
 
     // shortcut: half the travel time late, which nobody sees on one PC; measure it when playing over the internet.

@@ -18,7 +18,7 @@ public partial class Hud : CanvasLayer
     private readonly Texture2D _ready = GD.Load<Texture2D>("res://assets/ui/abilityready.png"), _down = GD.Load<Texture2D>("res://assets/ui/abilitydown.png");
     private readonly List<TextureRect> _slots = [];
     private readonly List<Panel> _dashes = [];
-    private ColorRect _blur = null!;
+    private ColorRect _blur = null!, _shade = null!;
     private Panel _pill = null!, _badge = null!, _alert = null!, _dot = null!, _death = null!, _end = null!;
     private Label _title = null!, _count = null!, _alertText = null!, _marker = null!, _cooldown = null!, _deathTimer = null!, _watching = null!, _endTitle = null!, _endText = null!;
     private Control _ability = null!, _hotbar = null!;
@@ -27,23 +27,27 @@ public partial class Hud : CanvasLayer
     private Belt _belt = null!;
     private Button _switch = null!;
     private double _markerUntil, _now;
+    private bool _free, _over;
     private Phase _phase;
 
     public override void _Ready()
     {
         Layer = 1;
-        AddChild(new Border { Match = Match });
-        AddChild(new Hurt { Match = Match });
+        // Behind the end card the arena blurs; the drawn border stays sharp and only gets darker.
         AddChild(_blur = new ColorRect { Material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/hud/blur.gdshader") }, Visible = false });
         _blur.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        AddChild(new Border { Match = Match });
+        AddChild(new Hurt { Match = Match });
+        AddChild(_shade = new ColorRect { Color = Color.Color8(16, 8, 12, 128), MouseFilter = Control.MouseFilterEnum.Ignore });
+        _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         AddChild(_all);
 
-        _pill = Ui.Plate(_all, new Rect2(0, 0, 440, 84), 14);
+        _pill = Ui.Plate(_all, new Rect2(0, 0, 440, 84), 16);
         _title = Ui.Label(_pill, new Rect2(18, 7, 292, 22), 15, Ui.Text, align: HorizontalAlignment.Left);
         _badge = Ui.Panel(_pill, new Rect2(316, 8, 108, 20), Ui.Box(Ui.Danger, 10));
         _count = Ui.Label(_badge, new Rect2(0, 0, 108, 20), 11, Ui.Text);
         _pill.AddChild(_monitor = new Monitor { Match = Match, Position = new Vector2(18, 34), Size = new Vector2(404, 40) });
-        _alert = Ui.Plate(_all, new Rect2(0, 0, 330, 36), 14, Ui.Danger);
+        _alert = Ui.Plate(_all, new Rect2(0, 0, 330, 36), 14, Ui.Danger, drops: false);
         _alertText = Ui.Label(_alert, new Rect2(0, 0, 330, 36), 21, Ui.Text);
 
         _all.AddChild(_ability = new Control { Size = new Vector2(156, 156), MouseFilter = Control.MouseFilterEnum.Ignore });
@@ -70,7 +74,9 @@ public partial class Hud : CanvasLayer
         Ui.Label(_death, new Rect2(12, 12, 396, 34), 26, Ui.Danger, "LEUKOCYTE LYSED");
         _deathTimer = Ui.Label(_death, new Rect2(12, 46, 396, 28), 20, Ui.Gold);
         _watching = Ui.Label(_death, new Rect2(12, 80, 396, 22), 13, Ui.Text);
-        _switch = Ui.Button(_death, new Rect2(100, 108, 220, 26), "[A / D] SWITCH SPECTATE", 11, () => { });
+        _switch = Ui.Button(_death, new Rect2(100, 108, 220, 26), "[A / D] SWITCH SPECTATE", 11, () => Player.Switch(1));
+        _switch.AddThemeColorOverride("font_color", Ui.Muted);
+        _switch.AddThemeStyleboxOverride("normal", Ui.Box(Ui.FleshShadow, 13));
         _switch.FocusMode = Control.FocusModeEnum.None;
 
         _end = Ui.Plate(_all, new Rect2(0, 0, 490, 214), 18, Ui.Gold);
@@ -154,12 +160,23 @@ public partial class Hud : CanvasLayer
         if (board.Phase != _phase)
             PhaseChanged(board);
         _phase = board.Phase;
+        if ((dead || over) != _free) // the mouse belongs to the cards then
+        {
+            _free = dead || over;
+            if (DisplayServer.GetName() != "headless" && Shoot.Arg("shoot", "") == "")
+                Input.MouseMode = _free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        }
+        if (over != _over)
+            Player.Busy = _over = over;
+        var fade = (float)Mathf.MoveToward(_shade.Modulate.A, over ? 1 : 0, delta / 0.16);
+        _blur.Modulate = _shade.Modulate = Colors.White with { A = fade };
 
         _pill.Visible = !over && board.Phase != Phase.Testing;
         _ability.Visible = _hotbar.Visible = _belt.Visible = _dot.Visible = !dead && !over;
         _marker.Visible = _now < _markerUntil && !over;
         _death.Visible = dead && !over;
-        _end.Visible = _blur.Visible = over;
+        _end.Visible = over;
+        _blur.Visible = _shade.Visible = fade > 0;
 
         _title.Text = board.Phase == Phase.Waiting
             ? board.Wave == 0 ? "WAITING FOR THE SQUAD" : "SHIFTING ARENA"
@@ -194,9 +211,6 @@ public partial class Hud : CanvasLayer
         var waiting = board.Phase == Phase.Waiting;
         _badge.AddThemeStyleboxOverride("panel", Ui.Box((waiting ? Ui.Accent : Ui.Danger) with { A = 0.86f }, 10, Ui.Ink with { A = 0.75f }, 1));
         _count.AddThemeColorOverride("font_color", waiting ? Ui.Ink : Ui.Text);
-        Player.Busy = Match.Over;
-        if (DisplayServer.GetName() != "headless" && Shoot.Arg("shoot", "") == "")
-            Input.MouseMode = Match.Over ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         if (!Match.Over)
             return;
         var won = board.Phase == Phase.Victory;
