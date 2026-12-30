@@ -4,7 +4,7 @@ using Godot;
 
 namespace Apoptosis;
 
-/// <summary>Another player, as their class's cell: a soft ball around a dark nucleus that stretches the way it flies.</summary>
+/// <summary>Another player, as their class's cell: a faceted ball around a dark nucleus that stretches the way it flies.</summary>
 public partial class Mate : Node3D
 {
     private const float Radius = 1.7f;
@@ -22,20 +22,37 @@ public partial class Mate : Node3D
     {
         AddChild(_cell = new MeshInstance3D
         {
-            Mesh = new SphereMesh { Radius = Radius, Height = Radius * 2, RadialSegments = 20, Rings = 10 },
+            Mesh = Cell(Radius),
             MaterialOverride = new StandardMaterial3D
             {
-                AlbedoColor = _color with { A = 0.62f }, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RimEnabled = true, Rim = 1, RimTint = 0.3f,
-                EmissionEnabled = true, Emission = _color * 0.35f,
+                AlbedoColor = _color.Lerp(Colors.White, 0.35f) with { A = 0.36f }, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.35f, RimEnabled = true, Rim = 1, RimTint = 0.3f,
+                EmissionEnabled = true, Emission = _color.Lerp(Colors.White, 0.35f) * 0.25f,
             },
         });
-        _nucleus = Models.Prop("nucleoid");
-        AddChild(_nucleus);
+        // Dark, and no golden DNA: that means "shoot here" on enemies.
+        AddChild(_nucleus = new MeshInstance3D { Mesh = Cell(0.8f), MaterialOverride = new StandardMaterial3D { AlbedoColor = Color.Color8(74, 24, 66), Roughness = 0.5f } });
         _cell.AddChild(new Label3D
         {
             Name = "Label", Font = GD.Load<Font>("res://assets/fonts/FredokaOne-Regular.ttf"), Text = "PLAYER", FontSize = 48, OutlineSize = 10, PixelSize = 0.014f, Position = new Vector3(0, 2.6f, 0),
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, OutlineModulate = Color.Color8(18, 11, 14),
         });
+    }
+
+    // Flat faces, a little uneven, as every living thing here.
+    private static ArrayMesh Cell(float radius)
+    {
+        var ball = new SphereMesh { Radius = radius, Height = radius * 2, RadialSegments = 9, Rings = 5 }.GetMeshArrays();
+        var (points, order) = (ball[(int)Mesh.ArrayType.Vertex].AsVector3Array(), ball[(int)Mesh.ArrayType.Index].AsInt32Array());
+        var tool = new SurfaceTool();
+        tool.Begin(Mesh.PrimitiveType.Triangles);
+        tool.SetSmoothGroup(uint.MaxValue);
+        foreach (var i in order)
+        {
+            var p = points[i];
+            tool.AddVertex(p * (1 + 0.07f * Mathf.Sin(p.X / radius * 5) * Mathf.Cos(p.Z / radius * 4 + p.Y / radius * 3)));
+        }
+        tool.GenerateNormals();
+        return tool.Commit();
     }
 
     /// <summary>What the other screen says, thirty times a second.</summary>
@@ -65,6 +82,6 @@ public partial class Mate : Node3D
         _cell.Basis = turn * Basis.FromScale(new Vector3(thin * wide, thin / wide, stretch));
         // The nucleus leans the way they look.
         var look = Basis.FromEuler(new Vector3(_pitch, _yaw, 0));
-        _nucleus.Transform = new Transform3D(look.Scaled(Vector3.One * 1.5f), look * Vector3.Forward * 0.5f);
+        _nucleus.Transform = new Transform3D(look, look * Vector3.Forward * 0.6f);
     }
 }

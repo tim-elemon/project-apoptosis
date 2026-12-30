@@ -13,9 +13,10 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 | `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `moves/` (recorded runs, see section 5), `still_*.jpg` (three views to match light against). `assets/world/` holds every part of every place |
 
 ## 2. Commands (from WSL, in the project folder)
-- `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, and bots that try to get stuck. No commit without it.
+- `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, bots that try to get stuck, a whole fight, and two games that join each other. No commit without it.
 - `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
 - A picture from a fixed spot: `bash tools/shoot.sh res://game/practice/practice.tscn name 2 1338x495 -- still=1 clean=1 eye=0,10.49,36.5 at=0,10.3,60` is the view of `docs/reference/still_start.jpg`. `still_organ`: eye 70,30,100 at 0,12,0. `still_far`: eye -20,22,40 at -200,60,60.
+- For pictures of a fight: `start=waves|practice|join`, `hud=1`, `enemies=1`, `press=ability`, `harm=60` (hurt), `harm=500` (dead), `end=1` (lost), `sheet=1` (all effects in a row, against `docs/reference/effects_sheet.jpg`). A host for a second picture: `open=1`.
 - One recorded run, line by line: `$GODOT --headless --path $WIN res://game/dev/move_test.tscn -- move=walls`. More bots or other luck: `bots=300 seed=5`.
 - Speed without the limit of the screen: `GODOT_ARGS=--disable-vsync bash tools/shoot.sh ...`; the picture shows the fps.
 - Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
@@ -26,7 +27,9 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork) and phase 1 (the rules, in `rules/`) are done. Phase 2, the first playable version, has begun: movement and the living heart arena (steps 15 to 17) are built and wait for the user's verdict. Next: gun and hook, then the first enemies.
+Phase 0 (groundwork), phase 1 (the rules, in `rules/`) and phase 2 (the first playable version) are built: movement, the heart, the NKT's gun and hook, three enemies, five waves, victory and defeat, the HUD, effects, sounds, light, and a second player on the same PC. Movement, mouse speed and full jumps are approved by the user (2026-12-30). Now the user plays the rest; phase 3 begins when they say so.
+- `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
+- Only three enemies exist, so the others in a wave are replaced by them (`Match.Built`), and objectives are skipped. Phases 5 and 6 end that.
 - `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
 - Not ported yet, because they belong to screens or light: `Comfort` (settings). `CueTimes` is not needed: every sound is a file of its own.
 - Left out for good, because nothing in Roblox used them: the old pull cone and its numbers, the flat steering, `ORGAN_NAME`, the hit result's `appliedTag`.
@@ -46,7 +49,12 @@ Everything that is not the same, on purpose or not yet.
 | Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
 | The practice room runs at 1.05 times the normal speed | The user's class level gives them that in Roblox, so the two compare fairly. A match will use the real level |
 | Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
-| Light shafts, floating motes and the droplets' shine are missing | Steps 22 and 23 |
+| Steps and landings sound wet | The user's wish: in Roblox they sound like concrete. `K` in practice compares four versions |
+| A teammate is a faceted cell in their class's colour with a dark nucleus | Decided: no Roblox avatars |
+| The HUD stays the same number of pixels on big screens | As in Roblox. It may look small on a 4K screen: a size setting is an option for phase 8 |
+| A match has five waves, starts from a plain menu, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
+| Joining only works on the same PC | Codes over the internet come in phase 9 |
+| The droplets' shine is missing | Small; later with the polish |
 | The whole border drawing is shown | Roblox rejected its left half |
 
 The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
@@ -116,6 +124,12 @@ Not decided yet:
 - **A new `Camera3D` sees 75 degrees,** the game 84. Pictures from different angles cannot be compared.
 - **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
 - **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
+
+- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. Neon now gets 20 times the light in the channels that are full already (`Arena.Shine`), which changes its halo and not its colour, and the threshold lies above all else.
+- **A colour given to one object's shader (`SetInstanceShaderParameter`) is made linear by Godot.** Light that is linear already comes out darker and wrong in hue: pass numbers (`Fx.Numbers`).
+- **An object that is created but never put into the scene is reported as a leak** when the game quits. Create it when it is needed.
+- **`GetNode` paths must be the same on both screens** or no message arrives: the host and the guest need the same scene at the same place.
+- **Test rounding with a tolerance.** `Assert.Equal(a, b, 5)` rounds both sides first and fails when a value lies on the edge.
 
 ### Still true from Roblox
 - **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
@@ -199,7 +213,9 @@ Not decided yet:
 - **A good card should feel like luck.** Commons are plainly weaker or have a price, rares change the fight. The badge names the strength (rose, cyan, gold), not a category.
 - **Height is grown, not built:** shelves wind up the pillars like bracket fungus, and walls stand in pairs like folds of tissue.
 - **Movement is momentum:** the player keeps speed by chaining dash, slide, jump and wall. Only something solid may take it at once. No slam, no stamina bar.
-- **Guns crack, flesh bursts, the ward stays soft.** Combat sounds are close to real guns: instant, bright noise over a low thump, one voice per class. Lobby sounds stay below 1.8 kHz. Nothing squeaky, squelchy or with a high pitch, ever; the generator enforces it.
+- **Guns crack, flesh bursts, the ward stays soft.** Combat sounds are close to real guns: instant, bright noise over a low thump, one voice per class. Lobby sounds stay below 1.8 kHz. Nothing squeaky or with a high pitch, ever; the generator enforces it.
+- **Steps and landings are wet flesh, not concrete** (the user, 2026-12-30): a soft push, slime squeezed out, the flesh letting go. Everything in it falls in pitch, so it squishes and never squeaks. Three wetnesses until the user has chosen (`K` in practice).
+- **Gold means "shoot here".** Only the weak point of an enemy is a golden knot, so a teammate's nucleus is dark.
 - **Guns are grown, not built:** muscle, bone ribs and tendon around a glowing chamber. No metal, no straight edges.
 - **Everything is faceted** (the user's wish): arenas, enemies, guns, props in the hub, and the pieces and sprites of every hit, blast and death. No round, airbrushed shapes. An enemy has 330 to 870 triangles, a gun 1,000 to 2,000.
 - **Each pathogen has one colour, one silhouette and one trick.** You should know from afar what to do about it: thin out, keep away, sidestep, finish both halves. The glowing knot of DNA inside is the weak point.
