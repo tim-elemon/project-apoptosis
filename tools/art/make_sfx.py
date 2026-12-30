@@ -3,6 +3,8 @@ Usage: python tools/art/make_sfx.py assets/audio     (needs numpy and scipy)
 The CUES, one for each pickup and buff, are written as cue_<name>.wav. New ones go at the end: all sounds share one
 random generator, so anything earlier would change every sound after it.
 
+step.wav is not made here: it is the soft "hit" of the first version (Roblox repository, commit 5b696af).
+
 A squeak is a high *pitch*, or one that rises. A crack is high *noise*, which has no pitch, and it is what makes a gun
 sound close and hard. So the combat sounds keep their noise up to 14 kHz, and their pitches low and falling. The checks
 at the end fail the build if a sound has a high pitch in it, or if a combat sound starts slowly or loses its crack.

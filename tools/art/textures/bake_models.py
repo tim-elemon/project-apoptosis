@@ -19,7 +19,7 @@ from PIL import Image
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).parents[3] / "assets/textures"
 INK = np.array([0.10, 0.03, 0.06])
 
 

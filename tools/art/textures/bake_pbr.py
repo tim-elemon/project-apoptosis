@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).parents[3] / "assets/textures"
 SIZE = 1024
 # relief: normal-map steepness (kept low on purpose, strong relief read as pitted skin).
 # wet: base roughness, lower is glossier. cells: capillary mesh density, 0 for no glow map.

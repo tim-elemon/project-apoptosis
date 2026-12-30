@@ -11,6 +11,7 @@ A 1-4 player co-op FPS: immune cells defend an organ. Godot 4.8, C# on .NET 10, 
 - **Never a squeaky or high-pitched sound.** Combat sounds are punchy, not muffled.
 - **Keep `HANDOFF.md` current** (lessons, process, thematic decisions, differences) in the same commit as the work. New HUD or menus go on `docs/ui-art-list.md`.
 - No perk, card or ultimate may pay for keeping an enemy alive, or take the challenge away.
+- Before placing a model or building a place, read section 4b of `HANDOFF.md`.
 - One Godot unit is one Roblox stud. `rules/` never uses Godot. Rules run on the host, also when playing alone.
 
 ## Questions about the code

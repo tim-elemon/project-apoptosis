@@ -3,7 +3,7 @@ using Godot;
 
 namespace Apoptosis;
 
-/// <summary>Phase 0's test room: shows every model, picture and font, and plays every sound once with "-- sounds".</summary>
+/// <summary>Phase 0's test room: shows every model, picture and font, one model in parts with "-- model=staph", and plays every sound once with "-- sounds".</summary>
 public partial class Showroom : Node3D
 {
     private const float Gap = 8.6f;
@@ -12,30 +12,35 @@ public partial class Showroom : Node3D
 
     public override void _Ready()
     {
+        if (Shoot.Arg("model", "") is { Length: > 0 } only)
+        {
+            var root = GD.Load<PackedScene>($"res://assets/models/{only}.glb").Instantiate();
+            var parts = root.FindChildren("*", "MeshInstance3D", true, false);
+            for (var i = 0; i < parts.Count; i++)
+            {
+                var part = (MeshInstance3D)parts[i];
+                part.Owner = null;
+                part.GetParent().RemoveChild(part);
+                Place(part, part.Name, new Vector3((i % 5 - 2) * 18, 18 - i / 5 * 17, 0), 13);
+            }
+            root.Free();
+            return;
+        }
         var names = Files("res://assets/models", ".glb").Select(f => f.GetFile()).ToArray();
         for (var i = 0; i < names.Length; i++)
-        {
-            var model = GD.Load<PackedScene>("res://assets/models/" + names[i]).Instantiate<Node3D>();
-            AddChild(model);
-            var box = Bounds(model);
-            var scale = 6 / Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z));
-            var spot = new Vector3((i % PerRow - (PerRow - 1) / 2f) * Gap, i / PerRow * -Gap, 0);
-            model.Scale = Vector3.One * scale;
-            model.Rotation = new Vector3(0, Mathf.DegToRad(-55), 0);
-            model.Position = spot - model.Basis * box.GetCenter();
-            Caption(names[i], spot + new Vector3(0, -3.9f, 4));
-        }
+            Place(GD.Load<PackedScene>("res://assets/models/" + names[i]).Instantiate<Node3D>(), names[i],
+                new Vector3((i % PerRow - (PerRow - 1) / 2f) * Gap, i / PerRow * -Gap, 0), 6);
         var pictures = new[] { "textures", "ui" }.SelectMany(d => Files($"res://assets/{d}", ".png", ".jpg")).ToArray();
         for (var i = 0; i < pictures.Length; i++)
         {
             var picture = GD.Load<Texture2D>(pictures[i]);
             var spot = new Vector3((i % PicturesPerRow - (PicturesPerRow - 1) / 2f) * 5.6f, 20 - i / PicturesPerRow * 6.2f, 0);
             AddChild(new Sprite3D { Texture = picture, Position = spot, PixelSize = 4.6f / Mathf.Max(picture.GetWidth(), picture.GetHeight()) });
-            Caption(pictures[i].GetFile(), spot + new Vector3(0, -2.8f, 0));
+            Caption(pictures[i].GetFile().GetBaseName(), spot + new Vector3(0, -2.8f, 0));
         }
         var fonts = Files("res://assets/fonts", ".ttf");
         for (var i = 0; i < fonts.Length; i++)
-            AddChild(new Label3D { Text = fonts[i].GetFile() + " 0123", Font = GD.Load<Font>(fonts[i]), FontSize = 96, PixelSize = 0.012f, Position = new Vector3((i - 1.5f) * 22, 25, 0) });
+            AddChild(new Label3D { Text = fonts[i].GetFile() + " 0123", Font = GD.Load<Font>(fonts[i]), FontSize = 96, PixelSize = 0.012f, Position = new Vector3((i - 2) * 18, 25, 0) });
         var sounds = Files("res://assets/audio", ".wav");
         var broken = sounds.Count(f => GD.Load<AudioStream>(f).GetLength() <= 0);
         GD.Print($"SHOWROOM {names.Length} models, {pictures.Length} pictures, {fonts.Length} fonts, {sounds.Length} sounds, {broken} without length");
@@ -43,10 +48,21 @@ public partial class Showroom : Node3D
             PlayAll(sounds);
     }
 
+    private void Place(Node3D model, string name, Vector3 spot, float size)
+    {
+        AddChild(model);
+        var box = Bounds(model);
+        model.Transform = Transform3D.Identity;
+        model.Scale = Vector3.One * size / Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z));
+        model.Rotation = new Vector3(0, Mathf.DegToRad(125), 0);
+        model.Position = spot - model.Basis * box.GetCenter();
+        Caption(name, spot + new Vector3(0, size * -0.65f, 4));
+    }
+
     private static string[] Files(string folder, params string[] endings) =>
         ResourceLoader.ListDirectory(folder).Where(f => endings.Any(f.EndsWith)).Select(f => folder + "/" + f).ToArray();
 
-    private void Caption(string text, Vector3 at) => AddChild(new Label3D { Text = text, Position = at, PixelSize = 0.014f, FontSize = 56 });
+    private void Caption(string text, Vector3 at) => AddChild(new Label3D { Text = text, Position = at, PixelSize = 0.012f, FontSize = 52 });
 
     private async void PlayAll(string[] sounds)
     {
@@ -63,6 +79,8 @@ public partial class Showroom : Node3D
 
     private static Aabb Bounds(Node3D model)
     {
+        if (model is MeshInstance3D alone)
+            return alone.GetAabb();
         Aabb? all = null;
         foreach (var mesh in model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
         {

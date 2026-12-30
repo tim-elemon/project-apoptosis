@@ -341,7 +341,7 @@ Tick a line only after you have seen, heard or tested it in Godot. Ground truth 
 - [ ] Repair Conduit (common, team): healing a teammate takes 3 s off the ability (CombatMath:97)
 - [ ] Antigen Reclaim (uncommon): weak point kill drops one for 12 s; within 9: 25 HP, -4 s (GS:1360, 3090)
 - [ ] Chemotactic Stride (rare): kills during the buff add 1 s (GS:1205)
-- [ ] Complement Cascade (rare): killing a slowed enemy blasts 45 within 32, chains up to 3 deep (GS:1620)
+- [ ] Complement Cascade (rare): killing a slowed or tagged enemy blasts 45 within 32, chains up to 3 deep (GS:1620)
 - [ ] Giant Cell (mutation): each kill +2.5% size, +4% damage, +5 HP, +3 aggro, up to 12; -1 per 5 s without a kill (MacrophageKit:11)
 - [ ] Cytokine Storm (mutation): 10 slowed kills freeze the room 4 s (MacrophageKit:222)
 

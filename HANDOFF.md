@@ -8,7 +8,7 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 | `rules/` | Numbers and calculations in plain C#, without Godot |
 | `tests/` | Their tests |
 | `game/` | Everything that needs Godot. `game/dev` tools, `game/showroom` the test room |
-| `assets/` | `models` (painted GLBs with glow), `audio`, `textures`, `ui` (the user's drawings), `fonts` (all under the Open Font License, texts beside them) |
+| `assets/` | `models` (painted GLBs with glow), `audio`, `textures`, `ui` (the user's drawings), `fonts` (Open Font License, Permanent Marker under Apache 2.0; texts beside them) |
 | `tools/` | `check.sh`, `shoot.sh`, and `art/`, which makes the models, textures and sounds |
 | `docs/reference/` | What the Roblox version looks like and does: `features.md` (505 things to tick off), pictures, `model_sizes.txt`, `world/` (every part of every place) |
 
@@ -17,10 +17,14 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
 - Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
 - Sounds: `python tools/art/make_sfx.py assets/audio`. Border parts: `python tools/art/cut_border.py assets/ui`.
+- The scripts in `tools/art` need numpy, scipy and Pillow: `python3 -m venv ~/.venvs/art && ~/.venvs/art/bin/pip install numpy scipy pillow`, then use that Python. `facet.py` needs the `sculta` program (`~/src/sculta/target/release` on the PATH).
+- One model, part by part: `bash tools/shoot.sh res://game/showroom/showroom.tscn name 1 1920x1080 -- model=staph`.
+- After changing `check.sh`: `bash tools/check_the_check.sh` breaks things on purpose and expects a failure.
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork). Next: phase 1, the rules without graphics.
+Phase 0 (groundwork) is done. Next: phase 1, the rules without graphics.
+Reference pictures of effects, objectives, the card choice and the end screens are not taken yet. Whoever builds one of them takes them first.
 
 ## 4. Differences from Roblox
 Everything that is not the same, on purpose or not yet.
@@ -30,9 +34,27 @@ Everything that is not the same, on purpose or not yet.
 | No phone buttons or layouts | PC only |
 | Doctors have captions, no voice | Roblox made the voice. The user records lines later |
 | Sounds are one file each, not one sheet of cues | The sheet only existed for Roblox's uploads |
+| E. coli, Strep, Aspergillus, Candida, Trypanosoma, the tumor, the artery's blood and the Macrophage gun's muscle glow | They were painted with glow, but Roblox never finished their texture packs |
 | The whole border drawing is shown | Roblox rejected its left half |
 
 The changes decided for later phases (lobby in first person, own title screen, teammates as cells, joining by code, and so on) are in the plan under "Decided".
+
+## 4b. Building the places and models from the reference
+**World data** (`docs/reference/world/`)
+- `*.jsonl`: every part. `cf` is the middle of the part's box and a rotation vector (axis times angle). Left out when usual: `Transparency` 0, `CanCollide` true, and so on (see `export_world.luau`).
+- `places.json`: what is not a part: spawn holes with their direction, cover circles (enemies steer around them), player spawn, organ, wall height.
+- A `Block` with a `SpecialMesh` child is drawn as an ellipsoid of the block's size (over 450 per organ). `OrganCore` is a `Ball` of 9.5 x 11.5 x 8.8, but Roblox draws and collides a ball as wide as its smallest side: 8.8.
+- Cylinders lie along x in Roblox, along y in Godot.
+- **Tissue** (one picture covers 22 studs, 24 for BioLab): `CardiacTissue` = `cardiac`, `CardiacRib` = `rib`, `AlveolarMembrane` = `alveolar`, `HepaticTissue` = `hepatic`, `BioLabMembrane` = `biolab`. The part's `Color` tints it. `CeramicTiles`, `DiamondPlate` and `sparkles_main.dds` belong to Roblox: make our own.
+- **Light, fog and colour grade** per place are in Roblox's `src/shared/SceneGrade.luau`.
+
+**Models**
+- **Half a turn:** Roblox parts are turned 180 degrees around y compared with the GLBs. Enemies and guns point to -z in the GLB, Godot's forward, and to +z in Roblox. A part with rotation 0 in the lobby or lab data needs the extra half turn.
+- **Factor from GLB to studs** (the asset only; an enemy's `sizeScale` in `WaveState` comes on top): Aspergillus, Candida, Entamoeba, Influenza, Trypanosoma 3.0, Staph 3.17, Klebsiella 2.81, Tuberculosis 2.80, Salmonella 2.625, `bacterium` (E. coli) 2.61, Strep 2.34, tumor 2.25; SMG 2.04, spray 1.90, Macrophage gun 1.84, mortar 1.705, Double Barrel 1.66, shotgun 1.65, Repeater 1.60, sniper 1.45, ammo glob 1.6; `fx_props`, `objective`, `lab_ally`, `villus` 1.0. `lab_scene` is 1:10, and its `dish_rim` is stretched to a height of 116.
+- Lab names differ: `eye_l`, `eye_r`, `foldB_*`, `foldC_*` in the GLB are `eye_left`, `eye_right` and three times `foldA_*` in the data. Match those by place.
+- A gun's `chamber` has a painted colour in the GLB. In Roblox it has none, and code gives it the colour of the ammo.
+- `lab_scene`, `lab_ally` and `antibody` are white: code colours them (`LabBuilder.luau`).
+- `organ.glb` is not used: every organ is a plain ball on a pedestal, on the user's wish.
 
 ### Odd behaviour in Roblox, for the user to decide
 Copied as it is until the user says otherwise. All are marked `(odd: ...)` in `docs/reference/features.md` with file and line.
@@ -57,6 +79,9 @@ Copied as it is until the user says otherwise. All are marked `(odd: ...)` in `d
 - **WSL can have an old Windows PATH.** The editor then says ".NET Sdk not found". `tools/env.sh` adds the folder.
 - **Give `dotnet` Windows paths** when calling it from WSL.
 - **A GLB may carry its glow** (`emissiveTexture`). Roblox could not, so there it was a second file.
+
+- **A pipe hides a failed build.** `build | grep && fail` let code through that did not compile. Ask the program's own exit code.
+- **A window with a title bar is smaller than asked.** `shoot.sh` uses one without, so pictures are exactly as large as wanted.
 
 ### Still true from Roblox
 - **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
