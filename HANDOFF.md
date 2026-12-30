@@ -15,10 +15,10 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 ## 2. Commands (from WSL, in the project folder)
 - `bash tools/check.sh`: build without warnings, tests, import, a start without errors, movement against Roblox, bots that try to get stuck, a whole fight, and two games that join each other. No commit without it.
 - `bash tools/shoot.sh res://scene.tscn name [seconds] [WxH] [-- args]`: a picture in `shots/`.
-- A picture from a fixed spot: `bash tools/shoot.sh res://game/practice/practice.tscn name 2 1338x495 -- still=1 clean=1 eye=0,10.49,36.5 at=0,10.3,60` is the view of `docs/reference/still_start.jpg`. `still_organ`: eye 70,30,100 at 0,12,0. `still_far`: eye -20,22,40 at -200,60,60.
-- For pictures of a fight: `start=waves|practice|join`, `hud=1`, `enemies=1`, `press=ability`, `harm=60` (hurt), `harm=500` (dead), `end=1` (lost), `sheet=1` (all effects in a row, against `docs/reference/effects_sheet.jpg`). A host for a second picture: `open=1`.
+- A picture from a fixed spot: `bash tools/shoot.sh res://game/practice/practice.tscn name 2 1338x495 -- still=1 clean=1 eye=0,10.49,36.5 at=0,10.3,60` is the view of `docs/reference/still_start.jpg`. `still_organ`: eye 70,30,100 at 0,12,0. `still_far`: eye -20,22,40 at -200,60,60. Lungs and liver (`still_lungs_*`, `still_liver_*`): the same, but `start` is eye 0,14,36.5 at 0,13.8,60.
+- For pictures of a fight: `start=waves|practice|join|menu`, `stage=lungs`, `bed=hard`, `hud=1`, `enemies=3` or `enemies=EColi,Candida`, `kill=0.12` (all enemies die that many seconds before the picture), `organ=0.15` (what is left of the organ, 4 s after the start), `press=ability`, `harm=60` (hurt), `harm=500` (dead), `end=1` (lost), `sheet=1` (all effects in a row, against `docs/reference/effects_sheet.jpg`). A host for a second picture: `open=1`.
 - One recorded run, line by line: `$GODOT --headless --path $WIN res://game/dev/move_test.tscn -- move=walls`. More bots or other luck: `bots=300 seed=5`.
-- Speed without the limit of the screen: add `fps=1` to a picture; it prints the average over five seconds and the slowest frame. On an RTX 3060 at 1080p (2026-12-30): 480 fps in the empty heart, 422 with 20 enemies, 369 with 60 (slowest frame 12 ms).
+- Speed without the limit of the screen: add `fps=1` to a picture; it prints the average over five seconds and the slowest frame. On an RTX 3060 at 1080p (2026-12-30): with 60 enemies 402 fps in the heart, 415 in the lungs, 398 in the liver (slowest frame 10 ms).
 - Models: `python3 tools/art/sculta/facet.py <low>` (needs the `sculta` program), then `python tools/art/textures/bake_models.py <low> assets/models [model...]`. The three `lobby_*` models are the smooth ones and must not be baked over. They came from `glow_into_lobby.py`.
 - Sounds: `python tools/art/make_sfx.py assets/audio`. Border parts: `python tools/art/cut_border.py assets/ui`.
 - The scripts in `tools/art` need numpy, scipy and Pillow: `python3 -m venv ~/.venvs/art && ~/.venvs/art/bin/pip install numpy scipy pillow`, then use that Python. `facet.py` needs the `sculta` program (`~/src/sculta/target/release` on the PATH).
@@ -27,9 +27,10 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork), phase 1 (the rules, in `rules/`) and phase 2 (the first playable version) are built: movement, the heart, the NKT's gun and hook, three enemies, five waves, victory and defeat, the HUD, effects, sounds, light, and a second player on the same PC. Movement, mouse speed and full jumps are approved by the user (2026-12-30). Both reviewers passed steps 18 to 24 in the second round (fight 8, 9, 8; looks and sound 8, 8, 8). Now the user plays the rest; phase 3 begins when they say so.
+Phases 0 (groundwork), 1 (the rules, in `rules/`) and 2 (first playable version) are finished and approved by the user (2026-12-30). Phase 3 is built and under review: lungs and liver, all twelve kinds of enemies, bolts, bursts, charges and buds, fifteen waves, organ and bed to choose in the start menu, the doctors with captions and the defibrillator.
 - `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
-- Only three enemies exist, so the others in a wave are replaced by them (`Match.Built`), and objectives are skipped. Phases 5 and 6 end that.
+- Objectives are skipped and there are no cards yet. Phases 4 and 6 end that.
+- `rules/Doctors.cs` says when the doctors do what; `game/hud/Monitor.cs` shows and plays it.
 - `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
 - Not ported yet, because they belong to screens or light: `Comfort` (settings). `CueTimes` is not needed: every sound is a file of its own.
 - Left out for good, because nothing in Roblox used them: the old pull cone and its numbers, the flat steering, `ORGAN_NAME`, the hit result's `appliedTag`.
@@ -52,7 +53,7 @@ Everything that is not the same, on purpose or not yet.
 | Steps and landings sound damp | The user's wish: in Roblox they sound like concrete. They chose damp on 2026-12-30, without the small sinking tones ("pac-man"). `K` in practice compares three versions |
 | A teammate is a faceted cell in their class's colour with a dark nucleus | Decided: no Roblox avatars |
 | The HUD stays the same number of pixels on big screens | As in Roblox. It may look small on a 4K screen: a size setting is an option for phase 8 |
-| A match has five waves, starts from a plain menu, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
+| A match starts from a plain menu with an organ and a bed to choose, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
 | The end screen waits for a click instead of ending after 12 s | There is no lobby to go back to yet |
 | Teammates do not stop shots or hooks | They have no solid body here. In Roblox their avatar did. Ask the user when several people can play |
 | Joining only works on the same PC | Codes over the internet come in phase 9 |
@@ -127,7 +128,11 @@ Not decided yet:
 - **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
 - **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
 
-- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. Neon now gets 10 times the light in the channels that are full already (`Arena.Shine`), which changes its halo and not its colour, and the threshold lies above all else.
+- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. The threshold lies above all else, and neon gets twice the light in its strongest channel (`Arena.Shine`). Ten times gave a halo Roblox does not have, and a red one around orange.
+- **Neon in Roblox is 1.8 times brighter than its colour,** not whiter. That fits the vessels and lamps of all three organs.
+- **Roblox places a mesh by its middle.** A file whose origin is at its foot stands half its height too high; it hid the glowing tips of the villi.
+- **Compare the contrast, not only the colour.** The average colour was right while fine lines were up to twice as strong as in Roblox. Far tissue now fades to a smoother picture (`blurred` in `tissue.gdshader`).
+- **Zoom into small things on both pictures.** Two faults with the villi were invisible at full size.
 - **A colour given to one object's shader (`SetInstanceShaderParameter`) is made linear by Godot.** Light that is linear already comes out darker and wrong in hue: pass numbers (`Fx.Numbers`).
 - **Roblox's light wraps around surfaces.** Godot's falls to nothing at 90 degrees, so sides that face away came out half as bright, whatever the strengths. `light()` in `tissue.gdshader` reaches further round (`wrap`), and the error of the three compared pictures fell from 13 to 9.
 - **Fit on several views and on single areas.** A good average over the whole picture hid a floor that was a third too dark.

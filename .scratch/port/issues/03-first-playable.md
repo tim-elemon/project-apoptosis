@@ -1,5 +1,5 @@
 # Phase 2: first playable version
-Status: built and reviewed 2026-12-30, waits for the user
+Status: finished, approved by the user 2026-12-30
 
 - [x] 15 Movement, replayed against nine Roblox recordings
 - [x] 16 Living heart arena
@@ -14,7 +14,7 @@ Status: built and reviewed 2026-12-30, waits for the user
 - [x] 23 Light of the heart: shafts, motes, vein strength and relief up close, lamps pinker with a small glow
 - [x] 24 Second player on the same PC
 - [x] Review of 18 to 24: passed in the second round on 2026-12-30 (usability, accuracy, quality: fight 8, 9, 8; looks and sound 8, 8, 8)
-- [ ] **The user plays it and says whether it feels right**
+- [x] The user played it: it feels right (2026-12-30). Steps: damp, without the sinking tones
 
 Later: the once-a-second memory tidy-up sits in `Arena`. Move it when places without an arena (menus, lobby) are built.
 

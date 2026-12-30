@@ -51,6 +51,7 @@ Everything below is still built from plain boxes, bars and fonts. Draw what you 
 | 14h | **Mark on an enemy** (new, B-Cell) | `mark_enemy.png` in grey-white | 96 x 96 | Floats over every marked enemy, seen through walls |
 | 14i | **Hold bar** (new, B-Cell) | `hold_frame.png`, `hold_fill.png` | 192 x 36 | Under the crosshair while you hold Clonal Strike |
 | 14j | **Weak point ring** (new) | `weak_ring.png` in grey-white | 192 x 192 | On every weak point during Perfect Match, seen through walls |
+| 14k | **Doctor caption** (new) | `caption.png` a soft dark strip, calm in the middle | 1560 x 66 | Under the monitor while the doctors speak; until then it is only outlined text |
 
 ### For the objectives and events (being built now, step by step)
 
