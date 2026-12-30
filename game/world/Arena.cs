@@ -15,8 +15,9 @@ public partial class Arena : Node3D
 {
     private const float FastestCarry = 40; // a hitch must not fling anyone
     private const float Near = 110;
-    private const float OrganLight = 2.4f; // the lamp inside of it shines through
-    private const float NeonLight = 12;
+    private const float OrganLight = 2.3f; // the lamp inside of it shines through
+    private const float PedestalLight = 1.5f;
+    private const float NeonLight = 6;
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
@@ -242,11 +243,16 @@ public partial class Arena : Node3D
             var color = new Color(Text(p, "Color"));
             if (Text(p, "n") == "OrganCore")
                 color = (color.SrgbToLinear() * OrganLight).LinearToSrgb();
+            else if (Text(p, "n") == "OrganPedestal")
+                color = (color.SrgbToLinear() * PedestalLight).LinearToSrgb();
             // The tissue shader takes alpha as a seed, so that neighbours do not show the same piece of the picture.
             var look = Text(p, "MaterialVariant") is { Length: > 0 } tissue ? tissue : Text(p, "Material") == "Neon" ? "Neon" : "Plain";
             color.A = look is "Neon" or "Plain" ? 1 - clear : id * 0.618f % 1;
             if (look == "Neon")
+            {
+                color = color.Lerp(Colors.White, 0.15f); // Roblox bleaches it a little
                 color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
+            }
             if (clear > 0)
                 look = look == "Neon" ? "NeonVeil" : "Veil";
             if (shape is "Ball" or "Ellipsoid")

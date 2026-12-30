@@ -14,8 +14,8 @@ namespace Apoptosis;
 public sealed record SceneGrade(
     double Exposure, string Ambient, string Fog, float FogEnd, double Saturation, double Contrast, string Tint, string GlowColor)
 {
-    private const float AmbientFactor = 1.75f;
-    private const float LampFactor = 7;
+    private const float AmbientFactor = 1;
+    private const float LampFactor = 6.8f;
     private const float LampFade = 0.5f;
     private const float FogFactor = 1.25f;
     private const float Brightest = 4; // the colour table covers light up to this

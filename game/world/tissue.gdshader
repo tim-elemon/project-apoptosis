@@ -10,6 +10,7 @@ uniform vec3 glow_color : source_color = vec3(1.0);
 uniform float glow = 0.0;
 uniform float studs = 22.0;
 uniform float relief = 0.28;
+uniform float wrap = 1.3; // how far light reaches around a surface; Roblox is this soft
 
 varying vec3 place;
 varying vec3 facing;
@@ -59,4 +60,11 @@ void fragment() {
 	NORMAL = normalize(side_x * local.x + side_y * local.y + side_z * local.z);
 	EMISSION = glow * glow_color
 		* (texture(picture_glow, ux).rgb * share.x + texture(picture_glow, uy).rgb * share.y + texture(picture_glow, uz).rgb * share.z);
+}
+
+void light() {
+	float d = (dot(NORMAL, LIGHT) + wrap) / (1.0 + wrap);
+	DIFFUSE_LIGHT += max(d, 0.0) * ATTENUATION * LIGHT_COLOR / PI;
+	float h = max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0);
+	SPECULAR_LIGHT += pow(h, 24.0) * 0.04 * ATTENUATION * LIGHT_COLOR * SPECULAR_AMOUNT * step(0.0, dot(NORMAL, LIGHT));
 }

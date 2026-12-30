@@ -39,7 +39,7 @@ public partial class Gun : Node3D
             look.EmissionEnergyMultiplier = 0.7f;
             part.MaterialOverride = look;
         }
-        _light = SceneGrade.Lamp(FlashColor, 3, 14, Muzzle);
+        _light = SceneGrade.Lamp(FlashColor, 0.4f, 14, Muzzle); // 3 in Roblox, which only warms what is close
         _light.Visible = false;
         AddChild(_light);
     }

@@ -18,7 +18,20 @@ public partial class Shoot : Node
         GetWindow().Position = Vector2I.Zero;
         GetWindow().Size = new Vector2I(size[0].ToInt(), size[1].ToInt());
         AddChild(GD.Load<PackedScene>(Arg("shoot", "")).Instantiate());
+        if (Arg("fps", "") != "")
+            DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         await ToSignal(GetTree().CreateTimer(Arg("wait", "2").ToFloat()), SceneTreeTimer.SignalName.Timeout);
+        if (Arg("fps", "") != "")
+        {
+            var worst = 0.0;
+            var (from, frames) = (Time.GetTicksUsec(), 0);
+            for (var last = from; Time.GetTicksUsec() - from < 5e6; frames++)
+            {
+                await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+                (worst, last) = (System.Math.Max(worst, (Time.GetTicksUsec() - last) / 1000.0), Time.GetTicksUsec());
+            }
+            GD.Print($"{frames / 5} frames a second, the slowest took {worst:0.0} ms, {RenderingServer.GetVideoAdapterName()}");
+        }
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
         var picture = GetViewport().GetTexture().GetImage();
         if (picture.GetSize() != GetWindow().Size || Arg("size", "1920x1080") != $"{picture.GetWidth()}x{picture.GetHeight()}")
