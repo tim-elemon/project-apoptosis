@@ -9,7 +9,7 @@ uniform sampler2D picture_glow : source_color, hint_default_black, repeat_enable
 uniform vec3 glow_color : source_color = vec3(1.0);
 uniform float glow = 0.0;
 uniform float studs = 22.0;
-uniform float relief = 0.6;
+uniform float relief = 0.28;
 
 varying vec3 place;
 varying vec3 facing;

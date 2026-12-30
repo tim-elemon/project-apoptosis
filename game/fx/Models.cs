@@ -1,0 +1,61 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Apoptosis;
+
+/// <summary>The painted models at the size and place Roblox gives them (HANDOFF 4b). They point to -Z.</summary>
+public static class Models
+{
+    // By Roblox's name: the file, its factor to studs, and what moves its origin to Roblox's pivot.
+    private static readonly Dictionary<string, (string File, float Factor, Vector3 Move)> All = new()
+    {
+        ["NktShotgunModel"] = ("nkt_shotgun", 1.65f, new(0, -0.01f, -0.05f)),
+        ["StaphModel"] = ("staph", 3.17f, new(-0.04f, -1.82f, -0.25f)),
+        ["StrepModel"] = ("streptococcus", 2.34f, new(-0.03f, -1.32f, -0.46f)),
+        ["SalmonellaModel"] = ("salmonella", 2.625f, new(0, -1.45f, 0)),
+    };
+
+    /// <summary>A pivot with the model's parts in it, each a MeshInstance3D by its own name.</summary>
+    public static Node3D Load(string name)
+    {
+        var (file, factor, move) = All[name];
+        var pivot = new Node3D { Name = name };
+        foreach (var part in Parts(file))
+        {
+            part.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * factor), move);
+            pivot.AddChild(part);
+        }
+        return pivot;
+    }
+
+    /// <summary>One piece of fx_props, around its own middle.</summary>
+    public static MeshInstance3D Prop(string name)
+    {
+        var parts = Parts("fx_props").ToList();
+        foreach (var other in parts.Where(p => p.Name != name))
+            other.Free();
+        return parts.First(p => GodotObject.IsInstanceValid(p));
+    }
+
+    /// <summary>Its painted glow as strong as Roblox shows it on enemies. The material is shared, so once is enough for all of its kind.</summary>
+    public static void Dim(MeshInstance3D part)
+    {
+        using var look = (BaseMaterial3D)part.Mesh.SurfaceGetMaterial(0);
+        look.EmissionEnergyMultiplier = 0.45f;
+    }
+
+    private static IEnumerable<MeshInstance3D> Parts(string file)
+    {
+        var scene = GD.Load<PackedScene>($"res://assets/models/{file}.glb").Instantiate();
+        var parts = scene.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
+        foreach (var part in parts)
+        {
+            part.Owner = null;
+            part.GetParent().RemoveChild(part);
+            part.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+        }
+        scene.Free();
+        return parts;
+    }
+}

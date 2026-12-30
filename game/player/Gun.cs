@@ -1,0 +1,144 @@
+using System;
+using Apoptosis.Rules;
+using Godot;
+using F = Apoptosis.Rules.Tuning.Feel;
+using M = Apoptosis.Rules.Tuning.Movement;
+
+namespace Apoptosis;
+
+/// <summary>The gun in the player's hands: where it hangs, how it kicks, trails behind and reloads, and its own tracers.</summary>
+public partial class Gun : Node3D
+{
+    private static readonly Vector3 Hip = new(0.82f, -0.68f, -1.65f), Aimed = new(0, -0.84f, -1.75f);
+    private static readonly Vector3 Muzzle = new(0, 0.54f, -1.37f); // measured on the model
+    private static readonly Color FlashColor = Color.Color8(255, 236, 150);
+
+    private readonly StandardMaterial3D _chamber = new() { Roughness = 0.5f, EmissionEnabled = true };
+    private OmniLight3D _light = null!;
+    private double _flash;
+    private Spring _kickBack = new(5, 0.55), _kickTurn = new(4.5, 0.4), _swayYaw = new(3.4, 0.55), _swayPitch = new(3.4, 0.55), _driftX = new(2.6, 0.6), _driftY = new(2.6, 0.5);
+
+    public override void _Ready()
+    {
+        TopLevel = true;
+        var model = Models.Load("NktShotgunModel");
+        AddChild(model);
+        foreach (var node in model.GetChildren())
+        {
+            var part = (MeshInstance3D)node;
+            using var painted = (BaseMaterial3D)part.Mesh.SurfaceGetMaterial(0);
+            if (part.Name == "chamber")
+            {
+                using var normal = painted.NormalTexture;
+                (_chamber.NormalEnabled, _chamber.NormalTexture) = (true, normal);
+                part.MaterialOverride = _chamber;
+                continue;
+            }
+            var look = (BaseMaterial3D)painted.Duplicate();
+            look.AlbedoColor = Color.Color8(205, 188, 178); // less blue than in Roblox, for the lamps are pinker here; bone burns out to white this close to the camera
+            look.EmissionEnergyMultiplier = 0.7f;
+            part.MaterialOverride = look;
+        }
+        _light = SceneGrade.Lamp(FlashColor, 3, 14, Muzzle);
+        _light.Visible = false;
+        AddChild(_light);
+    }
+
+    /// <summary>Between shots the ammo's colour; it drains and refills with light during a reload.</summary>
+    public void Glow(Color ammo, float strength)
+    {
+        var c = new Color(Math.Min(1, ammo.R * strength), Math.Min(1, ammo.G * strength), Math.Min(1, ammo.B * strength));
+        _chamber.AlbedoColor = c;
+        _chamber.Emission = c * 0.45f; // more, and the screen would bloom around it, which it does not in Roblox
+    }
+
+    public void Kick(AmmoMode mode, double ads)
+    {
+        _kickBack.Punch(mode.RecoilKick * F.GunKick);
+        _kickTurn.Punch(mode.RecoilKick * 0.45 * F.GunKick * (1 - ads * 0.5));
+        _flash = 0.045;
+        Fx.Spark(GlobalTransform * Muzzle, FlashColor, 1.1f, 0.06f);
+    }
+
+    public void Jolt(double strength) => _kickBack.Punch(0.3 * strength);
+
+    public void OnMove(Movement.Event what)
+    {
+        if (what is Movement.Event.Jump or Movement.Event.WallJump)
+            _kickTurn.Punch(-0.08 * F.GunSway);
+        else if (what is Movement.Event.Slide or Movement.Event.Dash)
+            _kickBack.Punch(0.12 * F.GunSway);
+    }
+
+    /// <summary>`turn` is how fast the view turns, up and left; `speed` the player's, seen from the eyes; `reload` runs from 0 to 1.</summary>
+    public void Hold(double dt, Transform3D eyes, Vector2 turn, Vector3 speed, double ads, double slide, Vector2 bob, double dip, double? reload)
+    {
+        var sway = F.GunSway * (1 - ads * 0.8);
+        var strafe = Math.Clamp(speed.X / M.RunSpeed, -1.6, 1.6);
+        var yaw = (float)_swayYaw.Advance(Math.Clamp(-turn.X * 0.022, -0.16, 0.16) * sway, dt);
+        var pitch = (float)_swayPitch.Advance(Math.Clamp(-turn.Y * 0.022, -0.13, 0.13) * sway, dt);
+        var x = (float)_driftX.Advance(-strafe * 0.07 * sway, dt);
+        var y = (float)_driftY.Advance(Math.Clamp(-speed.Y * 0.0022, -0.13, 0.16) * sway, dt);
+        var back = (float)_kickBack.Advance(0, dt);
+        var up = (float)_kickTurn.Advance(0, dt);
+
+        var (rx, ry, rz, at) = Reloading(reload);
+        var s = (float)slide;
+        GlobalTransform = eyes
+            * new Transform3D(Basis.Identity, Hip.Lerp(Aimed, (float)ads) + new Vector3(-s * 0.1f + bob.X * 0.4f, -s * 0.14f + bob.Y * 0.4f, 0) + at)
+            * new Transform3D(Turned(up + pitch, yaw, (float)(-strafe * 0.05 * sway)), new Vector3(x + yaw * 0.6f, y + pitch * 0.4f + (float)dip * 0.25f, back))
+            * new Transform3D(Turned(s * 0.28f * 0.15f, 0, -s * 0.28f * 0.65f) * Turned(rx, ry, rz), Vector3.Zero);
+
+        _light.Visible = _flash > 0;
+        _flash -= dt;
+    }
+
+    private static Basis Turned(float x, float y, float z) => Basis.FromEuler(new Vector3(x, y, z), EulerOrder.Xyz);
+
+    // Dips, is squeezed full in pulses, and snaps back.
+    private static (float, float, float, Vector3) Reloading(double? reload)
+    {
+        if (reload is not { } now)
+            return (0, 0, 0, Vector3.Zero);
+        var t = (float)now;
+        if (t < 0.28f)
+        {
+            var u = t / 0.28f;
+            var s = u * u * (3 - 2 * u);
+            return (-0.52f * s, 0.22f * s, 0.56f * s, new Vector3(-0.24f, -0.34f, 0.16f) * s);
+        }
+        if (t < 0.72f)
+        {
+            var u = (t - 0.28f) / 0.44f;
+            var pulse = Mathf.Sin(u * Mathf.Pi * 4);
+            var throb = Mathf.Sin(u * Mathf.Pi);
+            return (-0.52f + pulse * 0.14f, 0.22f - pulse * 0.1f, 0.56f + pulse * 0.16f,
+                new Vector3(-0.24f + pulse * 0.05f, -0.34f - throb * 0.08f + pulse * 0.04f, 0.16f + pulse * 0.11f));
+        }
+        var end = (t - 0.72f) / 0.28f;
+        var left = 1 - end;
+        var thrust = Mathf.Sin(end * Mathf.Pi);
+        return (-0.52f * left + thrust * 0.18f, 0.22f * left, 0.56f * left - thrust * 0.14f, new Vector3(-0.24f * left, -0.34f * left + thrust * 0.14f, 0.16f * left - thrust * 0.18f));
+    }
+
+    /// <summary>How brightly the chamber glows at that point of a reload.</summary>
+    public static float GlowAt(double t) => (float)(t < 0.28 ? 0.25 + (1 - t / 0.28) * 0.45 : t < 0.72 ? 0.25 + (t - 0.28) / 0.44 * 0.95 : 1 + Math.Sin((t - 0.72) / 0.28 * Math.PI) * 0.45);
+
+    /// <summary>My own shot, drawn at once. Where the pellets really land is up to the host.</summary>
+    public void Trace(Match match, AmmoMode mode, Transform3D eyes)
+    {
+        var color = Match.ColorOf(mode);
+        var pellets = mode.Pellets ?? 1;
+        var from = GlobalTransform * Muzzle;
+        for (var i = 0; i < pellets; i++)
+        {
+            var spread = pellets > 1 ? (float)(mode.SpreadRad ?? 0.09) : 0;
+            var way = eyes.Basis * Turned((GD.Randf() * 2 - 1) * spread, (GD.Randf() * 2 - 1) * spread, 0) * Vector3.Forward * (float)mode.Range;
+            var hit = match.Cast(eyes.Origin, way, true);
+            var to = hit?.At ?? eyes.Origin + way;
+            Fx.Tracer(from, to, color, pellets > 1 ? 0.05f : 0.07f);
+            if (hit != null)
+                Fx.Splats(to, color, pellets > 1 ? 1 : 3, 0.7f, 14);
+        }
+    }
+}

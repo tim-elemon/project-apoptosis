@@ -249,6 +249,41 @@ CUES = {
     "plaque_broken": mix((0, 1, burst(20, 300, 7000)), (0, 1, drop(0.3, 170, 45, 14)), (0.03, 1, crumble(0.4, 34, 500, 8000))),
     "pace_beat": mix((0, 1, drop(0.26, 120, 42, 16)), (0, 0.6, burst(9, 300, 4500)), (0.13, 0.7, drop(0.24, 95, 38, 16))),
 }
+
+
+def squish(gen, sec, deep, wet):
+    """A foot pressed into wet flesh: a soft push, slime squeezed out of it, and the flesh letting go. All of it only falls.
+    `deep` is the pitch of the push in Hz, `wet` how much slime there is (1 damp, 2 wet, 3 soaked)."""
+    x = t(sec)
+
+    def slime(start, end, length):
+        # Noise through a band that closes, torn into grains, as slime is.
+        y = t(length)
+        n = gen.standard_normal(len(y))
+        bands = [sosfiltfilt(butter(2, [hz * 0.6, hz * 1.5], "band", fs=RATE, output="sos"), n) for hz in (start, (start * end) ** 0.5, end)]
+        u = np.linspace(0, 2, len(y))
+        a = sum(b / b.std() * np.clip(1 - abs(u - i), 0, 1) for i, b in enumerate(bands))
+        grains = np.interp(y, np.arange(0, length + 0.02, 0.011), gen.uniform(0.15, 1, len(np.arange(0, length + 0.02, 0.011))) ** 1.5)
+        return a * grains * np.clip(y / 0.006, 0, 1) * np.exp(-y * 4 / length)
+
+    push = np.sin(2 * np.pi * np.cumsum(deep * (0.5 + 0.5 * np.exp(-x * 22))) / RATE) * np.exp(-x * 7 / sec) * np.clip(x / 0.004, 0, 1)
+    layers = [(0, 0.9, push), (0, 0.5 + 0.3 * wet, slime(2000, 420, sec * 0.55)), (sec * 0.42, 0.15 + 0.3 * wet, slime(1500, 380, sec * 0.55))]
+    for _ in range(2 * wet): # bubbles that pop low and sink
+        y = t(0.035)
+        hz = gen.uniform(190, 330)
+        layers.append((gen.uniform(0.02, sec * 0.7), gen.uniform(0.12, 0.3), np.sin(2 * np.pi * np.cumsum(hz * (0.6 + 0.4 * np.exp(-y * 60))) / RATE) * np.sin(np.pi * y / 0.035)))
+    return mix(*layers)
+
+
+def squishes():
+    """Steps and landings, in three wetnesses to choose from. They have their own random generator, so they change nothing else."""
+    for wet in (1, 2, 3):
+        gen = np.random.default_rng(100 + wet)
+        for i, deep in enumerate((96, 88, 104)):
+            yield f"step_wet{wet}_{i}", squish(gen, 0.2 + 0.02 * wet, deep, wet)
+        yield f"land_wet{wet}", mix((0, 1, squish(gen, 0.34 + 0.04 * wet, 84, wet)), (0.03, 0.7, squish(gen, 0.3, 70, wet)))
+
+
 LOOPS = {"room"}
 SOFT = {"beep", "chime", "vent", "room", "flatline", "alarm", "charge", "pulse"}  # the lobby stays calm: nothing above 1.8 kHz
 SLOW = SOFT | {"whoosh", "organ_heart", "organ_lungs", "organ_liver", "shock"}  # no crack
@@ -298,6 +333,9 @@ def check(name, a, cue=False):
     elif cue:
         assert np.argmax(np.abs(a) > 0.12 * top) / RATE < 0.03, f"{name}: starts late"
         assert crack > 0.008, f"{name}: muffled"
+    elif "_wet" in name:
+        assert crack < 0.2, f"{name}: hard as concrete"
+        assert power[(hz > 300) & (hz < 3000)].sum() / power.sum() > 0.12, f"{name}: a dull thud, not wet"
     elif name not in SLOW:
         assert attack < 4, f"{name}: takes {attack:.1f} ms to hit"
         assert crack > 0.04, f"{name}: muffled"
@@ -317,3 +355,8 @@ if __name__ == "__main__":
         a = finish(name, raw)
         check(name, a, True)
         wavfile.write(out / f"cue_{name}.wav", RATE, (a * 32767).astype(np.int16))
+
+    for name, raw in squishes():
+        a = finish(name, raw)
+        check(name, a)
+        wavfile.write(out / f"{name}.wav", RATE, (a * 32767).astype(np.int16))

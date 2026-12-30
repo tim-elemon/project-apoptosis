@@ -15,7 +15,9 @@ public partial class Arena : Node3D
 {
     private const float FastestCarry = 40; // a hitch must not fling anyone
     private const float Near = 110;
-    private const float VeinLight = 0.25f; // measured against Roblox, as the factors in SceneGrade
+    private const float OrganLight = 2.4f; // the lamp inside of it shines through
+    private const float NeonLight = 20;
+    private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
     private sealed class Flesh
@@ -40,6 +42,10 @@ public partial class Arena : Node3D
 
     public string StageId { get; private set; } = "heart";
     public Vector3 SpawnPos { get; private set; }
+    public Vector3 Organ { get; private set; }
+    public float WallHeight { get; private set; }
+    public Obstacle[] Obstacles { get; private set; } = [];
+    public (string Kind, Vector3 At)[] Holes { get; private set; } = [];
     public double Now { get; set; }
     public bool Still { get; set; } // somebody turned the movement off
     public int SolidCount { get; private set; }
@@ -61,6 +67,7 @@ public partial class Arena : Node3D
     }
 
     /// <summary>Starts the slow move to another floor layout.</summary>
+    public int Layout => _layoutTo;
     public void SetLayout(int layout) => (_layoutFrom, _layoutTo, _layoutAt) = (_layoutTo, layout, Now);
 
     /// <summary>How far a point of living flesh is from its resting place.</summary>
@@ -78,6 +85,9 @@ public partial class Arena : Node3D
         }
         return move;
     }
+
+    /// <summary>The height enemies keep away from: the living floor, without what stands on it.</summary>
+    public float FloorAt(float x, float z) => (float)Ground.FloorY(StageId, x, z) + Shift(OrganMotion.Kind.Floor, new Vector3(x, 0, z), Now).Y;
 
     public override void _PhysicsProcess(double delta)
     {
@@ -173,6 +183,11 @@ public partial class Arena : Node3D
     {
         var places = JsonDocument.Parse(FileAccess.GetFileAsString("res://assets/world/places.json")).RootElement.GetProperty(StageId);
         SpawnPos = Vec(places.GetProperty("spawnPos"));
+        Organ = Vec(places.GetProperty("organ"));
+        WallHeight = places.GetProperty("wallHeight").GetSingle();
+        Holes = [.. places.GetProperty("spawnPoints").EnumerateArray().Select(h => (Text(h, "kind"), Vec(h.GetProperty("pos"))))];
+        Obstacles = [.. places.GetProperty("obstacles").EnumerateArray().Select(o => new Obstacle(o.GetProperty("pos")[0].GetDouble(), o.GetProperty("pos")[2].GetDouble(),
+            o.GetProperty("radius").GetDouble(), o.TryGetProperty("topY", out var top) ? top.GetDouble() : 14))];
 
         var parts = FileAccess.GetFileAsString($"res://assets/world/{StageId}.jsonl").Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(line => JsonDocument.Parse(line).RootElement).ToDictionary(p => p.GetProperty("i").GetInt32());
@@ -195,8 +210,23 @@ public partial class Arena : Node3D
         foreach (var (id, p) in parts)
         {
             if (Text(p, "c") == "PointLight")
-                AddChild(SceneGrade.Lamp(new Color(Text(p, "Color")), p.GetProperty("Brightness").GetSingle(), p.GetProperty("Range").GetSingle(),
-                    Frame(parts[p.GetProperty("p").GetInt32()]).Origin));
+            {
+                var holder = parts[p.GetProperty("p").GetInt32()];
+                var lamp = SceneGrade.Lamp(new Color(Text(p, "Color")), p.GetProperty("Brightness").GetSingle(), p.GetProperty("Range").GetSingle(), Frame(holder).Origin);
+                if (Text(holder, "n") == "OrganCore")
+                    lamp.LightSpecular = 0; // so close to the floor it would gleam white
+                AddChild(lamp);
+            }
+            else if (Text(p, "c") == "Beam")
+            {
+                var hangs = Frame(parts[p.GetProperty("p").GetInt32()]).Origin;
+                AddChild(Haze.Shaft(p, hangs + Frame(parts[p.GetProperty("a0").GetInt32()]).Origin, hangs + Frame(parts[p.GetProperty("a1").GetInt32()]).Origin));
+            }
+            else if (Text(p, "c") == "ParticleEmitter")
+            {
+                var box = parts[p.GetProperty("p").GetInt32()];
+                AddChild(Haze.Drift(p, Frame(box).Origin, Vec(box.GetProperty("s"))));
+            }
             if (!p.TryGetProperty("s", out var s))
                 continue;
             var (frame, size) = (Frame(p), Vec(s));
@@ -210,11 +240,13 @@ public partial class Arena : Node3D
             if (clear >= 1)
                 continue;
             var color = new Color(Text(p, "Color"));
+            if (Text(p, "n") == "OrganCore")
+                color = (color.SrgbToLinear() * OrganLight).LinearToSrgb();
             // The tissue shader takes alpha as a seed, so that neighbours do not show the same piece of the picture.
             var look = Text(p, "MaterialVariant") is { Length: > 0 } tissue ? tissue : Text(p, "Material") == "Neon" ? "Neon" : "Plain";
             color.A = look is "Neon" or "Plain" ? 1 - clear : id * 0.618f % 1;
             if (look == "Neon")
-                color = SceneGrade.Of(StageId).Unfilmed(color);
+                color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
             if (clear > 0)
                 look = look == "Neon" ? "NeonVeil" : "Veil";
             if (shape is "Ball" or "Ellipsoid")
@@ -226,6 +258,15 @@ public partial class Arena : Node3D
         var looks = batches.Keys.Select(k => k.Look).Distinct().ToDictionary(look => look, LookOf);
         foreach (var ((shape, look), list) in batches)
             AddBatch(MeshOf(shape), looks[look], [.. list.OrderBy(d => d.Host?.GetHashCode() ?? 0)]);
+    }
+
+    // A channel at its end cannot get brighter on the screen, but the screen blooms around it: neon glows without losing its colour.
+    private static Color Shine(Color shown, Color light)
+    {
+        for (var i = 0; i < 3; i++)
+            if (shown[i] > 0.8f)
+                light[i] *= NeonLight;
+        return light;
     }
 
     private void AddBody(Flesh? flesh, Transform3D frame, Vector3 size, string shape)

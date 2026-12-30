@@ -38,6 +38,7 @@ public sealed class WaveState(int squadSize)
 	public string? LastOrganAttackerId { get; private set; }
 	public Level Level { get; set; } = Difficulty.Of("heart");
 	public ObjectiveState Objective { get; private set; } // of this wave
+	public int Length { get; init; } = Totals.Length; // fewer waves make a short match
 
 	private static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
@@ -117,7 +118,7 @@ public sealed class WaveState(int squadSize)
 	{
 		if (Phase is Phase.Victory or Phase.Defeat)
 			return false;
-		var waves = WavesFor(StageId);
+		var waves = WavesFor(StageId).Take(Length).ToList();
 		TotalWaves = waves.Count;
 		if (WaveIndex >= waves.Count)
 			return false;

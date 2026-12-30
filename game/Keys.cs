@@ -17,6 +17,10 @@ public static class Keys
         Add("look_right", Of(JoyAxis.RightX, 1));
         Add("jump", Of(Key.Space), Of(JoyButton.A));
         Add("slide", Of(Key.C), Of(Key.Ctrl), Of(JoyButton.B));
+        Add("fire", Of(MouseButton.Left), Of(JoyAxis.TriggerRight, 1));
+        Add("aim", Of(MouseButton.Right), Of(JoyAxis.TriggerLeft, 1));
+        Add("reload", Of(Key.R), Of(JoyButton.X));
+        Add("ability", Of(Key.F), Of(JoyButton.Y));
         Add("dash", Of(Key.Shift), Of(JoyButton.LeftStick));
     }
 
@@ -31,6 +35,7 @@ public static class Keys
 
     // By place on the keyboard, so that WASD also works on a French one.
     private static InputEventKey Of(Key key) => new() { PhysicalKeycode = key };
+    private static InputEventMouseButton Of(MouseButton button) => new() { ButtonIndex = button };
     private static InputEventJoypadButton Of(JoyButton button) => new() { ButtonIndex = button };
     private static InputEventJoypadMotion Of(JoyAxis axis, float way) => new() { Axis = axis, AxisValue = way };
 }

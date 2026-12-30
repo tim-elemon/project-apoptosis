@@ -19,6 +19,14 @@ public static class Sfx
         }
         player.VolumeLinear = (float)(volume * Tuning.Sound.Volume);
         player.PitchScale = (float)System.Math.Min(speed, 1);
-        player.Play();
+        if (DisplayServer.GetName() != "headless") // a test that ends during a sound would report it as a leak
+            player.Play();
     }
+
+    /// <summary>How wet steps and landings sound: 0 as in Roblox, 1 damp, 2 wet, 3 soaked.</summary>
+    public static int Wetness { get; set; } = 2;
+
+    public static void Step() => Play(Wetness == 0 ? "step" : $"step_wet{Wetness}_{GD.Randi() % 3}", Wetness == 0 ? 0.13 : 0.16, 0.85 + GD.Randf() * 0.15);
+
+    public static void Land() => Play(Wetness == 0 ? "land" : $"land_wet{Wetness}", 0.45, Wetness == 0 ? 1 : 0.9 + GD.Randf() * 0.1);
 }

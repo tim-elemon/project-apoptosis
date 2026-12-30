@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Apoptosis.Rules;
 using Godot;
 using F = Apoptosis.Rules.Tuning.Feel;
@@ -14,26 +15,21 @@ public partial class Player : Node3D
     private const float EyeBack = 0.5f; // Roblox's first person sits half a stud behind the head
     private const float StickTurn = 3.5f; // radians per second at full tilt
 
-    private struct Spring(double freq, double damping)
-    {
-        public double X, V;
-
-        public double Advance(double target, double dt)
-        {
-            (X, V) = MoveMath.Spring(X, V, target, freq, damping, dt);
-            return X;
-        }
-
-        // Makes the spring peak near `size`.
-        public void Punch(double size) => V += size * freq * 2 * Math.PI * 1.6;
-    }
-
     public static float MouseSpeed { get; set; } = 0.26f; // degrees per count, as in the user's Roblox
 
     public Movement Body { get; } = new() { Name = "Body" };
     public Camera3D Eyes { get; } = new() { Near = 0.1f, Far = 1200 };
 
-    private float _yaw, _pitch;
+    /// <summary>The fight this player is in. Without one there is no gun.</summary>
+    public Match? Match { get; set; }
+
+    /// <summary>With a menu, or anything else that needs the mouse: no shooting.</summary>
+    public bool Busy { get; set; }
+
+    private readonly Gun _gun = new() { Name = "Gun" };
+    private float _yaw, _pitch, _lastYaw, _lastPitch;
+    private Spring _recoilPitch = new(1.8, 0.7), _recoilYaw = new(1.8, 0.7);
+    private double _ads, _cooldown, _reloadHeard;
     private Vector3 _from;
     private Spring _dip = new(2.8, 0.5), _roll = new(3, 0.8);
     private double _slide, _bob, _speedFov;
@@ -43,6 +39,12 @@ public partial class Player : Node3D
         AddChild(Body);
         AddChild(Eyes);
         Eyes.MakeCurrent();
+        if (Match != null)
+        {
+            AddChild(_gun);
+            Match.Bitten += OnBitten;
+            Match.Placed += at => Place(at, Mathf.Pi);
+        }
         Body.Happened += OnMove;
     }
 
@@ -55,10 +57,20 @@ public partial class Player : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
+        if (Dead || Busy)
+        {
+            if (Dead && (e.IsActionPressed("left") || e.IsActionPressed("right")))
+                _watched += e.IsActionPressed("left") ? -1 : 1;
+            return;
+        }
         if (e is InputEventMouseMotion mouse && Input.MouseMode == Input.MouseModeEnum.Captured)
             Turn(mouse.ScreenRelative * Mathf.DegToRad(MouseSpeed) * new Vector2(1, 0.77f)); // looking up is slower in Roblox
         else if (e.IsActionPressed("dash"))
             Body.Dash(Want());
+        else if (e.IsActionPressed("reload"))
+            Match?.Reload();
+        else if (e.IsActionPressed("ability"))
+            Match?.Ability(Eyes.GlobalPosition, -Eyes.GlobalBasis.Z);
     }
 
     private void Turn(Vector2 by)
@@ -66,6 +78,8 @@ public partial class Player : Node3D
         _yaw = Mathf.Wrap(_yaw - by.X, -Mathf.Pi, Mathf.Pi);
         _pitch = Mathf.Clamp(_pitch - by.Y, -MaxPitch, MaxPitch);
     }
+
+    private bool Dead => Match?.Me is { Hp: <= 0 };
 
     private Movement.Wish Want()
     {
@@ -78,22 +92,110 @@ public partial class Player : Node3D
     public override void _PhysicsProcess(double delta)
     {
         _from = Body.GlobalPosition;
-        Body.Step(delta, Want());
+        if (Match?.Me is { } me)
+            me.Look = Basis.FromEuler(new Vector3(0, _yaw, 0)) * Vector3.Forward;
+        Match?.Facing(_yaw, _pitch);
+        if (Dead)
+            return;
+        Body.Step(delta, Busy ? new Movement.Wish(Vector3.Zero, Vector3.Forward, false, false) : Want());
     }
 
     public override void _Process(double delta)
     {
         var stick = Input.GetVector("look_left", "look_right", "look_up", "look_down");
         Turn(stick * stick.Length() * StickTurn * (float)delta);
+        _gun.Visible = !Dead;
+        if (Dead)
+        {
+            Watch(delta);
+            return;
+        }
         Look(Math.Min(delta, 0.1));
+        if (Match?.Me is { } me)
+            Shoot(me, Math.Min(delta, 0.1));
+    }
+
+    /// <summary>Whom I watch while I am dead; null for the organ.</summary>
+    public Fighter? Watched { get; private set; }
+
+    private int _watched;
+    private double _circle;
+
+    private void Watch(double dt)
+    {
+        var alive = Match!.Fighters.Values.Where(f => f.Hp > 0).ToList();
+        Watched = alive.Count > 0 ? alive[Mathf.PosMod(_watched, alive.Count)] : null;
+        Eyes.Fov = (float)F.FieldOfView;
+        if (Watched is { } mate)
+        {
+            // Behind them, but not behind a wall.
+            var over = mate.Body.GlobalPosition + Vector3.Up * 2;
+            var back = -mate.Look * 12 + Vector3.Up * 4;
+            var hit = Match.Cast(over, back, false);
+            Eyes.LookAtFromPosition(hit is { } wall ? over + (wall.At - over) * 0.9f : over + back, over + mate.Look * 4);
+            return;
+        }
+        _circle += dt * 0.28;
+        var organ = Match.Arena.Organ;
+        Eyes.LookAtFromPosition(organ + new Vector3((float)Math.Cos(_circle) * 76, 32, (float)Math.Sin(_circle) * 76), organ);
+    }
+
+    private void Shoot(Fighter me, double dt)
+    {
+        if (me.ReloadUntil > 0 && me.ReloadStart != _reloadHeard)
+        {
+            _reloadHeard = me.ReloadStart;
+            Sfx.Play("reload", 0.45);
+            GetTree().CreateTimer(0.68).Timeout += () =>
+            {
+                if (me.ReloadUntil > 0)
+                    Sfx.Play("land", 0.3);
+            };
+        }
+        if (_cooldown > 0)
+            _cooldown -= dt;
+        if (!Input.IsActionPressed("fire") || Busy || _cooldown > 0 || me.ReloadUntil > 0 || me.Ammo <= 0 || me.Hp <= 0)
+            return;
+        _cooldown += me.FireCooldown; // adding keeps the leftover part of a frame, so the rate does not depend on the screen
+        var climb = 1.5 * me.Mode.RecoilPitch * F.Recoil * (1 - _ads * 0.35);
+        _recoilPitch.Punch(climb);
+        _recoilYaw.Punch(climb * 0.35 * (GD.Randf() * 2 - 1));
+        _gun.Kick(me.Mode, _ads);
+        _gun.Trace(Match!, me.Mode, Eyes.GlobalTransform);
+        Sfx.Play("gun_nkt", 0.75 * Tuning.Sound.Guns, 0.95 + GD.Randf() * 0.05);
+        Match!.Fire(Eyes.GlobalPosition, -Eyes.GlobalBasis.Z);
+    }
+
+    // Knocked aside, and a thud.
+    private void OnBitten(double amount, Vector3 from)
+    {
+        var strength = Math.Clamp(amount / 22, 0.45, 1);
+        var to = Eyes.GlobalBasis.Inverse() * (from - Eyes.GlobalPosition);
+        var flat = new Vector2(to.X, to.Z).Normalized();
+        var jolt = strength * Tuning.Hurt.Jolt;
+        _roll.Punch(flat.X * 0.09 * jolt);
+        _recoilPitch.Punch((0.02 + 0.05 * Math.Max(0, -flat.Y)) * jolt);
+        _recoilYaw.Punch(flat.X * 0.05 * jolt);
+        _gun.Jolt(jolt);
+        Sfx.Play("cue_hurt", (0.5 + 0.5 * strength) * Tuning.Hurt.Thud * Tuning.Sound.Cards, 1.06 - 0.12 * strength);
     }
 
     private void Look(double dt)
     {
+        var me = Match?.Me;
+        var turn = new Vector2(Mathf.AngleDifference(_lastYaw, _yaw), _pitch - _lastPitch) / (float)dt;
+        // Recoil is added to the aim, then most of it is taken back as the spring settles.
+        var (kickedUp, kickedAside) = (_recoilPitch.X, _recoilYaw.X);
+        _pitch = Mathf.Clamp(_pitch + (float)(_recoilPitch.Advance(0, dt) - kickedUp), -MaxPitch, MaxPitch);
+        _yaw = Mathf.Wrap(_yaw + (float)(_recoilYaw.Advance(0, dt) - kickedAside), -Mathf.Pi, Mathf.Pi);
+        (_lastYaw, _lastPitch) = (_yaw, _pitch);
+        Body.Aiming = me is { ReloadUntil: 0, Hp: > 0 } && Input.IsActionPressed("aim") && !Busy;
+        _ads += ((Body.Aiming ? 1 : 0) - _ads) * Math.Min(1, dt * 16);
+
         var look = Basis.FromEuler(new Vector3(0, _yaw, 0));
         var strafe = Math.Clamp((Body.Speed * look).X / M.RunSpeed, -1.6, 1.6);
         var lean = -strafe * 0.028 + (Body.Sliding ? 0.07 : 0) + Body.WallSide * 0.09;
-        _roll.Advance(lean * F.Tilt, dt);
+        _roll.Advance(lean * F.Tilt * (1 - _ads * 0.6), dt);
         _dip.Advance(0, dt);
         _slide += ((Body.Sliding ? 1 : 0) - _slide) * Math.Min(1, dt * 16);
 
@@ -101,29 +203,37 @@ public partial class Player : Node3D
         var step = Math.Floor(_bob / Math.PI);
         _bob += dt * (stepping ? 13 : 1.5);
         if (stepping && Math.Floor(_bob / Math.PI) > step)
-            Sfx.Play("step", 0.13, 0.85 + GD.Randf() * 0.15);
-        var bob = stepping ? F.Bob : 0;
-        var offset = new Vector3((float)(Math.Cos(_bob / 2) * 0.08 * bob), (float)(Math.Abs(Math.Sin(_bob)) * 0.12 * bob - _slide * 2.15), 0);
+            Sfx.Step();
+        var bob = stepping ? F.Bob * (1 - _ads * 0.85) : 0;
+        var swing = new Vector2((float)(Math.Cos(_bob / 2) * 0.08 * bob), (float)(Math.Abs(Math.Sin(_bob)) * 0.12 * bob));
+        var offset = new Vector3(swing.X, swing.Y - (float)_slide * 2.15f, 0);
 
         var speed = new Vector2(Body.Speed.X, Body.Speed.Z).Length();
         _speedFov += (Math.Clamp((speed - M.RunSpeed) / (M.MaxSpeed - M.RunSpeed), 0, 1) * 16 * F.SpeedFov - _speedFov) * Math.Min(1, dt * 9);
-        Eyes.Fov = (float)(F.FieldOfView + _speedFov);
+        var fov = F.FieldOfView + _speedFov;
+        Eyes.Fov = (float)(me == null ? fov : fov + (me.Mode.AdsFov - fov) * _ads);
 
         var at = _from.Lerp(Body.GlobalPosition, (float)Engine.GetPhysicsInterpolationFraction());
-        var turn = look * new Basis(Vector3.Right, _pitch);
-        Eyes.GlobalTransform = new Transform3D(turn * new Basis(Vector3.Back, (float)_roll.X),
-            at + look * offset + Vector3.Up * (EyeHeight + (float)_dip.X) + turn * Vector3.Back * EyeBack);
+        var aim = look * new Basis(Vector3.Right, _pitch);
+        Eyes.GlobalTransform = new Transform3D(aim * new Basis(Vector3.Back, (float)_roll.X),
+            at + look * offset + Vector3.Up * (EyeHeight + (float)_dip.X) + aim * Vector3.Back * EyeBack);
+        if (me == null)
+            return;
+        double? reload = me.ReloadUntil > 0 ? Math.Clamp((Match!.Now - me.ReloadStart) / Math.Max(0.1, me.ReloadUntil - me.ReloadStart), 0, 1) : null;
+        _gun.Glow(Match.ColorOf(me.Mode), reload is { } r ? Gun.GlowAt(r) : 1);
+        _gun.Hold(dt, Eyes.GlobalTransform, turn, Body.Speed * aim, _ads, _slide, swing, _dip.X, reload);
     }
 
     private void OnMove(Movement.Event what, float strength)
     {
         if (what == Movement.Event.Land)
             _dip.Punch(-Math.Clamp((strength - 12) / 90, 0, 1) * 1.6 * F.Landing);
+        _gun.OnMove(what);
         if (what is Movement.Event.Slide or Movement.Event.WallJump)
             Sfx.Play("whoosh", 0.3, 0.8);
         else if (what == Movement.Event.Dash)
             Sfx.Play("whoosh", 0.45);
-        else if (what == Movement.Event.Land && strength > 40)
-            Sfx.Play("land", 0.45);
+        else if (what == Movement.Event.Hooked || what == Movement.Event.Land && strength > 40)
+            Sfx.Land();
     }
 }

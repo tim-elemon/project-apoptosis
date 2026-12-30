@@ -21,7 +21,7 @@ public partial class Movement : CharacterBody3D
     private const int PhysicsPerSecond = 240; // Roblox lets gravity work in steps this small
     private static readonly float WalkableY = Mathf.Cos(Mathf.DegToRad((float)M.WalkableSlope));
 
-    public enum Event { Jump, Land, Slide, WallJump, Dash }
+    public enum Event { Jump, Land, Slide, WallJump, Dash, Hooked }
 
     /// <summary>What the player wants in this step. Wish is flat.</summary>
     public readonly record struct Wish(Vector3 Direction, Vector3 Look, bool Jump, bool Slide);
@@ -37,6 +37,7 @@ public partial class Movement : CharacterBody3D
     public Vector3 Speed { get; private set; }
     public int WallSide { get; private set; } // -1 wall on the left, 1 on the right, 0 none
     public double Dashes { get; private set; } = M.Dashes;
+    public bool Reeling { get; private set; }
 
     private double _now;
     private Vector3 _body; // the velocity physics left us with
@@ -48,6 +49,10 @@ public partial class Movement : CharacterBody3D
     private int _wallJumps;
     private Vector3 _wallNormal = Vector3.Right, _wallVelocity, _dashDir;
     private float _dashSpeed;
+    private Vector3? _launch;
+    private Node3D? _reelPiece; // the flesh the hook bit into, or null for a place that keeps still
+    private Vector3 _reelTo, _reelFrom; // where to, seen from that piece
+    private double _reelStuck;
     private double _heldUp; // seconds spent not falling although nothing walkable is below
     private readonly PhysicsShapeQueryParameters3D _probe = new() { Shape = new SphereShape3D { Radius = BodyRadius }, CollisionMask = 1 };
     private readonly PhysicsRayQueryParameters3D _ray = new() { CollisionMask = 1 };
@@ -67,7 +72,48 @@ public partial class Movement : CharacterBody3D
         _body = Vector3.Down * falling;
         _lastSetY = 0;
         _lastY = at.Y;
+        Grounded = Sliding = Reeling = false;
+        _launch = null;
+    }
+
+    /// <summary>Throws the player. The only way to do it from outside.</summary>
+    public void Launch(Vector3 velocity) => _launch = velocity;
+
+    /// <summary>Flies all the way to a place on a piece of flesh, at the hook's speed.</summary>
+    public void Reel(Node3D? piece, Vector3 to)
+    {
+        (_reelPiece, _reelTo) = (piece, piece?.ToLocal(to) ?? to);
+        _reelStuck = 0;
+        _reelFrom = GlobalPosition - Speed / 60;
+        Reeling = true;
+    }
+
+    // False once the player has arrived, let go or got stuck.
+    private bool ReelStep(float dt, bool letGo)
+    {
+        var to = (_reelPiece?.ToGlobal(_reelTo) ?? _reelTo) - GlobalPosition;
+        var moved = GlobalPosition.DistanceTo(_reelFrom);
+        _reelFrom = GlobalPosition;
+        _reelStuck = moved < M.HookSpeed * dt * 0.25 ? _reelStuck + dt : 0;
+        var way = to.Length() > 0.1f ? to.Normalized() : Vector3.Zero;
+        if (letGo) // jumping off the rope keeps the speed
+        {
+            _launch = Flat(way) * (float)Math.Min(M.HookSpeed, M.MaxSpeed) + Vector3.Up * (float)Math.Max(M.JumpSpeed * 0.7, way.Y * M.MaxSpeed);
+            return false;
+        }
+        if (to.Length() < M.HookStop || _reelStuck > 0.2)
+        {
+            _launch = way * (float)M.HookExit + Vector3.Up * 12;
+            Happened?.Invoke(Event.Hooked, 1);
+            return false;
+        }
+        Speed = way * (float)Math.Min(M.HookSpeed, to.Length() / dt);
         Grounded = Sliding = false;
+        Dashes = M.Dashes;
+        _wallJumps = 0;
+        _lastFlat = Vector3.Zero;
+        Glide(Speed * dt);
+        return true;
     }
 
     public void Dash(Wish wish)
@@ -87,6 +133,13 @@ public partial class Movement : CharacterBody3D
         _now += dt;
         Dashes = Math.Min(M.Dashes, Dashes + dt / M.DashRefill);
         var wish = want.Direction;
+        if (Reeling)
+        {
+            Reeling = ReelStep(dt, want.Jump && !_jumpWasHeld);
+            _jumpWasHeld = want.Jump;
+            if (Reeling)
+                return;
+        }
 
         // Only something in the way may take speed: then the body has not come along. A push out of a wall never adds any.
         var flown = Flat(_body);
@@ -98,6 +151,14 @@ public partial class Movement : CharacterBody3D
         _lastPos = GlobalPosition;
         _lastStep = dt;
         var velocity = flown + Vector3.Up * _body.Y;
+        if (_launch is { } thrown)
+        {
+            velocity = thrown;
+            _launch = null;
+            Grounded = false;
+            _dashUntil = -1;
+            _leftGroundAt = _now;
+        }
 
         if (want.Jump && !_jumpWasHeld)
             _jumpPressedAt = _now;
@@ -287,6 +348,12 @@ public partial class Movement : CharacterBody3D
             _body.Y -= Gravity * dt;
             step.Y -= Gravity * dt * (dt + 1f / PhysicsPerSecond) / 2;
         }
+        Glide(step);
+    }
+
+    // Along whatever is in the way.
+    private void Glide(Vector3 step)
+    {
         for (var i = 0; i < 4 && MoveAndCollide(step) is { } hit; i++)
         {
             var normal = hit.GetNormal();
