@@ -11,6 +11,7 @@ public partial class UltimateDisc : Control
     public Match Match { get; init; } = null!;
 
     private Label _count = null!;
+    private Panel _key = null!;
     private double _started, _readyAt;
     private bool _wasReady = true, _ready, _golden;
     private float _share;
@@ -20,7 +21,7 @@ public partial class UltimateDisc : Control
         MouseFilter = MouseFilterEnum.Ignore;
         _count = Ui.Label(this, new Rect2(0, 0, Size.X, Size.Y), 32, Ui.Text);
         Ui.Outline(_count, 5);
-        var key = Ui.Panel(this, new Rect2(Size.X / 2 - 13, -19, 26, 22), Ui.Box(Ui.Gold, 7));
+        var key = _key = Ui.Panel(this, new Rect2(Size.X / 2 - 13, -19, 26, 22), Ui.Box(Ui.Gold, 7));
         Ui.Label(key, new Rect2(0, 0, 26, 22), 13, Ui.Ink, "Q");
     }
 
@@ -30,6 +31,8 @@ public partial class UltimateDisc : Control
         Visible = me is { Hp: > 0, Ultimate: not "" } && !Match.Over && Match.Board.Phase != Phase.Adaptation;
         if (!Visible)
             return;
+        // The border shrinks with the window, the letter must not.
+        (_key.PivotOffset, _key.Scale) = (new Vector2(13, 22), Vector2.One * Math.Max(1, 1080f / GetWindow().Size.Y));
         var now = Match.Now;
         if (me!.UltReadyAt != _readyAt)
             (_started, _readyAt) = (now, me.UltReadyAt);

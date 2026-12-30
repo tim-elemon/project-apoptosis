@@ -170,9 +170,12 @@ public partial class Movement : CharacterBody3D
 
     private Vector3 _swingWish;
 
+    /// <summary>Plain walking and jumping, nothing else: while the others choose their cards.</summary>
+    public bool Calm { get; set; }
+
     public void Dash(Wish wish)
     {
-        if (Dashes < 1)
+        if (Dashes < 1 || Calm)
             return;
         _dashDir = wish.Direction.IsZeroApprox() ? FlatUnit(wish.Look) : wish.Direction;
         _dashSpeed = Math.Max((float)M.DashSpeed, Flat(Speed).Length());
@@ -186,11 +189,13 @@ public partial class Movement : CharacterBody3D
         var dt = (float)Math.Min(delta, 0.05);
         _now += dt;
         Dashes = Math.Min(M.Dashes, Dashes + dt / M.DashRefill);
+        if (Calm)
+            want = want with { Slide = false };
         var wish = _swingWish = want.Direction;
         _hookHeld = want.Hook;
         if (Reeling)
         {
-            Reeling = ReelStep(dt, want.Jump && !_jumpWasHeld);
+            Reeling = !Calm && ReelStep(dt, want.Jump && !_jumpWasHeld);
             _jumpWasHeld = want.Jump;
             if (Reeling)
                 return;
@@ -291,7 +296,7 @@ public partial class Movement : CharacterBody3D
         }
         else if (grounded || !wish.IsZeroApprox())
         {
-            var goal = (Aiming && grounded ? M.AimSpeed : M.RunSpeed) * SpeedMult;
+            var goal = (Calm ? M.HubSpeed : Aiming && grounded ? M.AimSpeed : M.RunSpeed) * SpeedMult;
             var accel = !grounded ? M.AirAccel : wish.IsZeroApprox() ? M.GroundStop : M.GroundAccel;
             flat = FromFlat(MoveMath.Steer(flat.X, flat.Z, wish.X, wish.Z, goal, accel, grounded ? M.GroundDrag : M.AirDrag, dt));
         }
@@ -310,7 +315,7 @@ public partial class Movement : CharacterBody3D
             flat += carry;
             Happened?.Invoke(Event.Jump, 1);
         }
-        else if (pressed && !grounded && _now - _wallSeenAt < M.Coyote && _now - _wallJumpedAt > 0.15 && _wallJumps < M.WallJumps)
+        else if (pressed && !Calm && !grounded && _now - _wallSeenAt < M.Coyote && _now - _wallJumpedAt > 0.15 && _wallJumps < M.WallJumps)
         {
             flat = FromFlat(MoveMath.WallJump(flat.X, flat.Z, _wallNormal.X, _wallNormal.Z, wish.X, wish.Z,
                 M.WallJumpPush + Math.Max(0, _wallVelocity.Dot(_wallNormal)) * M.SurfaceLift, M.WallJumpSteer, M.MaxSpeed));

@@ -9,8 +9,8 @@ varying vec2 at;
 void vertex() {
 	at = VERTEX.xy * 2.0;
 	vec3 middle = (VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz;
-	// How large a pixel of a 1080 lines tall screen is there.
-	float pixel = -middle.z / PROJECTION_MATRIX[1][1] * 2.0 / 1080.0;
+	// How large a pixel of the screen is there.
+	float pixel = -middle.z / PROJECTION_MATRIX[1][1] * 2.0 / VIEWPORT_SIZE.y;
 	float size = kind == 0 ? 3.4 + 8.0 * abs(pixel) : 20.0 * abs(pixel);
 	VERTEX = middle + vec3(VERTEX.xy * size, 0.0);
 }

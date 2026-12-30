@@ -270,7 +270,7 @@ public partial class Hud : CanvasLayer
         var pays = me.Class.Ability.HpCost > 0;
         var ready = pays ? CombatMath.CanPayAbilityHp(me.Hp, cost) : wait <= 0.05;
         _opening.Texture = ready ? _ready : _down;
-        var pulse = ready ? 1 + Mathf.Sin((float)_now * 4.5f) * 0.05f : 1;
+        var pulse = ready ? 1 + Mathf.Sin((float)_now * 4.5f) * (pays ? 0.04f : 0.05f) : 1;
         Ui.Squirm(_opening, pulse, pulse * 0.8f, 2);
         var share = ready && me.Class.Id == "BCell";
         _cooldown.Text = pays ? $"-{cost}" : share ? $"{Math.Round(CombatMath.GetBCellAbilityFrac((int)me.Kills) * 100)}%" : ready ? "" : $"{Math.Ceiling(wait):0}";

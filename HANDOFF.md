@@ -58,7 +58,8 @@ Everything that is not the same, on purpose or not yet.
 | The HUD stays the same number of pixels on big screens | As in Roblox. It may look small on a 4K screen: a size setting is an option for phase 8 |
 | A match starts from a plain menu with an organ and a bed to choose, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
 | The end screen waits for a click instead of ending after 12 s | There is no lobby to go back to yet |
-| Teammates do not stop shots or hooks | They have no solid body here. In Roblox their avatar did. Ask the user when several people can play |
+| Teammates do not stop hooks | They only stop shots. Ask the user when several people can play |
+| The traps, nets and antigens of somebody who leaves go with them | In Roblox they stay until they run out. Nobody is left to earn their kills |
 | Joining only works on the same PC | Codes over the internet come in phase 9 |
 | The DNA knots of enemies shine, but without a halo | With one, an enemy at your face turned the screen white |
 | The droplets' shine is missing | Small; later with the polish |
@@ -83,7 +84,7 @@ The changes decided for later phases (lobby in first person, own title screen, t
   Aspergillus, Candida, Entamoeba, Influenza, Trypanosoma y -1.65; Staph 0.04, -1.82, 0.25; tumor 0.02, -1.62, 0.09; Tuberculosis 0.03, -1.54, -0.04; Klebsiella y -1.52; Salmonella y -1.45; E. coli y -1.43; Strep 0.03, -1.32, 0.46; SMG 0, -0.69, -0.21; Macrophage gun 0, -0.60, -0.03; spray 0, -0.59, -0.22; mortar 0, -0.48, 0.01; Double Barrel 0, 0, 0.20; Repeater 0, 0.07, 0.12; shotgun 0, -0.01, 0.05; sniper 0, 0.03, -0.03.
   In `fx_props` and `objective`, place each part by its own middle.
 - Lab names differ: `eye_l`, `eye_r`, `foldB_*`, `foldC_*` in the GLB are `eye_left`, `eye_right` and three times `foldA_*` in the data. Match those by place.
-- A gun's `chamber` has a painted colour in the GLB. In Roblox it has none, and code gives it the colour of the ammo.
+- A gun's `chamber` has the colour of the ammo. On the SMG, sniper and shotgun that is all; the other five also have painted scales in Roblox. There `Gun.Pale` takes the paint's colour out first.
 - `lab_scene`, `lab_ally` and `antibody` are white: code colours them (`LabBuilder.luau`).
 - `organ.glb` is not used: every organ is a plain ball on a pedestal, on the user's wish.
 

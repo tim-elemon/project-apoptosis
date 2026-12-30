@@ -93,7 +93,7 @@ public partial class ChipRow : Control
         DrawCircle(at, radius - 3.5f * size, (state.On ? Ui.FleshBorder : Ui.Ink).Lerp(Ui.Gold, glow), antialiased: true);
         var look = Chips.Look[id];
         Write(_signs, look[0], at + Vector2.Down * 5 * size, (int)(14 * size), Colors.White with { A = bright ? 1 : state.Share > 0 ? 0.8f : 0.5f }, false);
-        Write(Ui.Title, look[1], at + Vector2.Down * 27, 8, (bright ? Ui.Gold : Ui.Text) with { A = bright ? 1 : state.Share > 0 ? 0.9f : 0.7f });
+        Write(Ui.Title, look[1], at + Vector2.Down * 27, 9, (bright ? Ui.Gold : Ui.Text) with { A = bright ? 1 : state.Share > 0 ? 0.9f : 0.7f });
         Write(Ui.Title, state.Text, at + new Vector2(15, -9), 12, Ui.Text);
     }
 
@@ -102,7 +102,7 @@ public partial class ChipRow : Control
     {
         var from = at - new Vector2(font.GetStringSize(text, fontSize: size).X / 2, 0);
         if (ink)
-            DrawStringOutline(font, from, text, fontSize: size, size: 3, modulate: Ui.Ink with { A = 0.8f * color.A });
+            DrawStringOutline(font, from, text, fontSize: size, size: 4, modulate: Ui.Ink with { A = 0.8f * color.A });
         DrawString(font, from, text, fontSize: size, modulate: color);
     }
 }

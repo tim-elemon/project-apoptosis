@@ -7,7 +7,11 @@ using W = Apoptosis.Rules.Tuning.Waves;
 namespace Apoptosis;
 
 /// <summary>What everybody's screen shows about the match.</summary>
-public readonly record struct Board(Phase Phase, int Wave, int Total, double Organ, double OrganMax, int Left, int Timer, string Killer);
+public readonly record struct Board(Phase Phase, int Wave, int Total, double Organ, double OrganMax, int Left, int Timer, string Killer)
+{
+    /// <summary>Shots and abilities count. Not while anybody still chooses a card.</summary>
+    public bool Fighting => Phase is Phase.Wave or Phase.Waiting or Phase.Testing;
+}
 
 // The organ, the waves, dying and coming back. Only the host runs this.
 public partial class Match

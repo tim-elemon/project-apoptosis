@@ -158,7 +158,7 @@ public sealed class MacrophageKit(Match match, Fighter me) : Kit(match, me)
 
     public override void Landed(AmmoMode mode, Vector3 at)
     {
-        if (mode.Id != "Repair" || !Has("tissue_graft") || M.Zones.Any(z => z.Owner == Me && z.At.DistanceTo(at) < z.Radius)) // one is here already
+        if (mode.Id != "Repair" || !Has("tissue_graft") || M.Zones.Any(z => z.Kind is "TissueGraft" or "LigandBeacon" && z.Owner == Me && z.At.DistanceTo(at) < z.Radius)) // one is here already
             return;
         M.Place("TissueGraft", Me, at, P.GraftRadius, P.GraftTime, P.Grafts);
         M.Flash(Me, "tissue_graft");
@@ -189,7 +189,7 @@ public sealed class MacrophageKit(Match match, Fighter me) : Kit(match, me)
         if (!Has("giant_cell"))
             return;
         _shrinkAt = Now + P.GiantFade;
-        if (_giant < P.GiantMost)
+        if (_giant < P.GiantMost && Me.Hp > 0) // a glob in the air may still kill for the dead
             Grow(1);
     }
 

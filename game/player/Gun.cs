@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Apoptosis.Rules;
 using Godot;
@@ -52,7 +53,7 @@ public partial class Gun : Node3D
         _light.Position = _muzzle;
         var model = _model = Models.Load(name);
         AddChild(model);
-        (_chamber.NormalEnabled, _chamber.NormalTexture) = (false, null);
+        (_chamber.NormalEnabled, _chamber.NormalTexture, _chamber.AlbedoTexture) = (false, null, null);
         foreach (var node in model.GetChildren())
         {
             var part = (MeshInstance3D)node;
@@ -61,6 +62,8 @@ public partial class Gun : Node3D
             {
                 using var normal = painted.NormalTexture;
                 (_chamber.NormalEnabled, _chamber.NormalTexture) = (true, normal);
+                if (gun is not ("Neutrophil" or "BCell" or "NKT")) // these three have no paint there
+                    _chamber.AlbedoTexture = Pale(painted.AlbedoTexture);
                 part.MaterialOverride = _chamber;
                 continue;
             }
@@ -69,6 +72,20 @@ public partial class Gun : Node3D
             look.EmissionEnergyMultiplier = 0.7f;
             part.MaterialOverride = look;
         }
+    }
+
+    // The paint without its colour, as bright as can be: the ammo gives the colour.
+    private static ImageTexture Pale(Texture2D paint)
+    {
+        using var image = paint.GetImage();
+        image.Decompress();
+        image.ClearMipmaps();
+        image.Convert(Image.Format.L8);
+        var data = image.GetData();
+        var full = Math.Max(1.0, data.Select(b => (double)b).Average() * 1.35);
+        using var bright = Image.CreateFromData(image.GetWidth(), image.GetHeight(), false, Image.Format.L8, [.. data.Select(b => (byte)Math.Min(255, b * 255 / full))]);
+        bright.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(bright);
     }
 
     /// <summary>Looking through its scope, only the scope is seen.</summary>
@@ -177,7 +194,7 @@ public partial class Gun : Node3D
         {
             var spread = (float)spreads;
             var way = eyes.Basis * Turned((GD.Randf() * 2 - 1) * spread, (GD.Randf() * 2 - 1) * spread, 0) * Vector3.Forward * (float)mode.Range;
-            var hit = match.Cast(eyes.Origin, way, true);
+            var hit = match.Cast(eyes.Origin, way, true, me);
             var to = hit?.At ?? eyes.Origin + way;
             Fx.Tracer(from, to, color, pellets > 1 ? 0.05f : banks ? (float)Tuning.Perks.BankWidth : 0.07f, banks ? (float)Tuning.Perks.BankLinger : 0.11f);
             if (hit != null)

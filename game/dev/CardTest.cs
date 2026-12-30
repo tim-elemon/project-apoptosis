@@ -84,7 +84,7 @@ public partial class CardTest : Node3D
         await Steps(0.5);
         var eye = _me.Face;
         float Free(Vector3 from, Vector3 to) => _match.Cast(from, to.Normalized() * 200, false) is { } hit ? hit.At.DistanceTo(from) : 200;
-        _way = Enumerable.Range(0, 64).Select(i => new Vector3(Mathf.Sin(i * 0.1f), 0.12f, Mathf.Cos(i * 0.1f)).Normalized()).MaxBy(w => Free(eye, w) is var far and < 200 ? far : 0); // the longest that ends at a wall
+        _way = Enumerable.Range(0, 256).Select(i => new Vector3(Mathf.Sin(i * 0.1f), 0.12f + i / 64 * 0.05f, Mathf.Cos(i * 0.1f)).Normalized()).MaxBy(w => Free(eye, w) is var far and < 200 ? far : 0); // the longest that ends at a wall
 
         Macrophage();
         Neutrophil();
@@ -314,6 +314,11 @@ public partial class CardTest : Node3D
             Check(Near(await Fire(await Foe(30)), Hit(20 * 1.48)), "and 48% more damage");
             await Steps(P.GiantFade + 0.2);
             Check(_me.MaxHp == 155, "one is lost after 5 s");
+            var late = await Foe(30, 1);
+            _match.Hurt(_me, 1000, Vector3.Zero);
+            _match.Harm(late, 5, _me);
+            Check(late.Hp <= 0 && _me.Hp == 0, "a kill after my death does not wake me");
+            await Until(() => _me.Hp > 0, 20);
         });
         Try(kind, "cytokine_storm", async () =>
         {
@@ -747,7 +752,7 @@ public partial class CardTest : Node3D
         Try(kind, "pure_line", async () =>
         {
             var foe = await Foe(125, 1);
-            var far = await Foe(125, off: Vector3.Up * 55);
+            var far = await Foe(125, off: Vector3.Up * 9 - _way * 55); // in the open lane, further than the usual 38
             await Fire(foe);
             Check(far.Hp < 1e5, "from afar the chain reaches twice as far");
         });
@@ -1055,6 +1060,13 @@ public partial class CardTest : Node3D
         await Steps(0.05);
         Check(_me.Kills > 0, $"{_me.Kills} kills count");
         Check(_match.Board.Phase == Phase.Adaptation && offered.Length == 3, $"after wave {_match.Board.Wave} 3 cards: {string.Join(", ", offered)}");
+        Input.ActionPress("fire");
+        Input.ActionPress("slide");
+        Input.ActionPress("forward");
+        await Steps(1);
+        foreach (var key in new[] { "fire", "slide", "forward" })
+            Input.ActionRelease(key);
+        Check(!_player.Body.Sliding && _player.Body.Calm, "only walking while cards are chosen");
         var first = offered;
         _match.Reroll();
         Check(offered.Length == 3 && !offered.Intersect(first).Any() && _me.RerollsUsed == 1, "a reroll deals others");

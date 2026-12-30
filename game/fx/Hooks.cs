@@ -62,11 +62,12 @@ public partial class Hooks : Node3D
                 _player.Body.Reel(null, at - way.Normalized() * 3);
             }
         }
+        var first = !_thrown.Exists(h => h.Owner == owner && h.Age == 0);
         var claw = Models.Prop("claw");
         claw.Scale = Vector3.One * 1.5f;
         AddChild(claw);
         _thrown.Add(new Thrown { Owner = owner, Claw = claw, At = anchor, Piece = piece, Enemy = enemy, Holds = holds, Flight = Math.Max(0.05, from.DistanceTo(at) / ClawSpeed) });
-        if (Mine(owner))
+        if (Mine(owner) && first) // Death Grip throws many at once
             Sfx.Play("hook", 0.5);
     }
 

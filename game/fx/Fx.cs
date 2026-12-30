@@ -207,6 +207,15 @@ public partial class Fx : Node3D
         fx._streaks.Add(new Streak { From = from, To = to, Color = fx._grade.Unfilmed(color), Width = width * 2.4f, Clear = 0.6f, Life = life });
     }
 
+    /// <summary>One more piece of the tail behind what flies, once it is long enough. Gives back where the tail ends now.</summary>
+    public static Vector3 Trail(Vector3 from, Vector3 to, Color color, float width)
+    {
+        if (_here is not { } fx || from.DistanceTo(to) < 1)
+            return from;
+        fx._streaks.Add(new Streak { From = from, To = to, Color = fx._grade.Unfilmed(color), Width = width, Clear = 0.35f, Life = 0.28f });
+        return to;
+    }
+
     /// <summary>Torn-off flesh, thrown outward. Falls, spins and shrinks away.</summary>
     public static void Gibs(string kind, Vector3 at, Color color, double count, float size, float speed)
     {
@@ -391,11 +400,11 @@ public partial class Fx : Node3D
             var length = g.Speed * Math.Min(g.Age * g.Life, 0.28f) / pieces;
             if (length.IsZeroApprox())
                 continue;
-            for (var n = 0; n < pieces; n++)
+            for (var n = 2; n < pieces; n++) // whoever shot it looks along it: the thick end would hide the crosshair
             {
                 var left = 1 - (n + 0.5f) / pieces;
                 var width = g.Size * 0.78f * left;
-                _streakCloud.Add(Facing(length) * Basis.Identity.Scaled(new Vector3(width, width, length.Length())), g.At - length * (n + 0.5f), _grade.Unfilmed(g.Color) with { A = 0.65f * left });
+                _streakCloud.Add(Facing(length) * Basis.Identity.Scaled(new Vector3(width, width, length.Length())), g.At - length * (n + 0.5f), _grade.Unfilmed(g.Color) with { A = 0.35f * left });
             }
         }
         for (var i = _lashes.Count - 1; i >= 0; i--)

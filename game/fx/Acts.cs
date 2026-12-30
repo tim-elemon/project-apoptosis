@@ -72,9 +72,9 @@ public partial class Acts : Node3D
 
     public override void _Process(double delta)
     {
-        // Rallied cells shed ligands for as long as it lasts.
+        // Rallied teammates shed ligands for as long as it lasts. My own would fly in my face.
         for (_motes += delta * 16; _motes >= 1; _motes--)
-            foreach (var f in _match.Fighters.Values.Where(f => f.Hp > 0 && _match.Now < f.RallyUntil))
+            foreach (var f in _match.Fighters.Values.Where(f => f != _match.Me && f.Hp > 0 && _match.Now < f.RallyUntil))
             {
                 var way = new Vector3(GD.Randf() - 0.5f, GD.Randf() - 0.5f, GD.Randf() - 0.5f).Normalized();
                 Fx.Drop(f.At, way * (float)GD.RandRange(3, 9.0), Gold, 0.45f, (float)GD.RandRange(0.5, 0.9), -14);

@@ -229,6 +229,7 @@ public partial class Match : Node3D
             return;
         if (!Multiplayer.IsServer())
             f.Read(row);
+        f.Body.GetNode<StaticBody3D>("Flesh").CollisionLayer = f.Hp > 0 ? Fighter.Layer : 0; // the dead stop no shots
         if (f.Body is not Mate mate)
             return;
         mate.Alive(f.Hp > 0);

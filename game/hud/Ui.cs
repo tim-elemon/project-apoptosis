@@ -67,16 +67,23 @@ public static class Ui
     public static Panel Plate(Control parent, Rect2 at, float radius, Color? accent = null, bool drops = true)
     {
         var plate = Panel(parent, at, Box(Glass with { A = 0.84f }, radius, (accent ?? FleshBorder) with { A = accent == null ? 0.82f : 0.88f }, 2));
+        Finish(plate, radius, drops);
+        return plate;
+    }
+
+    /// <summary>The sheen of glass, and two fat drops in its corners.</summary>
+    public static void Finish(Control plate, float radius, bool drops = true)
+    {
+        var size = plate.Size;
         var sheen = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/hud/sheen.gdshader") };
-        sheen.SetShaderParameter("size", at.Size);
+        sheen.SetShaderParameter("size", size);
         sheen.SetShaderParameter("radius", Math.Max(1, radius - 2)); // the rim bends with this radius on its outside
         plate.Material = sheen;
         if (!drops)
-            return plate;
+            return;
         var drop = Box(Gold with { A = 0.75f }, 2, Ink with { A = 0.65f }, 1);
         Panel(plate, new Rect2(7, 7, 5, 4), drop);
-        Panel(plate, new Rect2(at.Size.X - 12, at.Size.Y - 11, 4, 5), drop);
-        return plate;
+        Panel(plate, new Rect2(size.X - 12, size.Y - 11, 4, 5), drop);
     }
 
     public static TextureRect Picture(Control parent, Rect2 at, Texture2D? image)

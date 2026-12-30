@@ -195,6 +195,7 @@ public partial class Player : Node3D
         }
         if (Match?.Me is { } alive)
             Shape(alive);
+        Body.Calm = Match is { Board.Fighting: false };
         Body.Step(delta, Busy ? new Movement.Wish(Vector3.Zero, Vector3.Forward, false, false) : Want());
     }
 
@@ -271,7 +272,7 @@ public partial class Player : Node3D
         }
         if (_cooldown > 0)
             _cooldown -= dt;
-        if (!Input.IsActionPressed("fire") || Busy || _cooldown > 0 || me.ReloadUntil > 0 || me.Hp <= 0)
+        if (!Input.IsActionPressed("fire") || Busy || Body.Calm || _cooldown > 0 || me.ReloadUntil > 0 || me.Hp <= 0)
             return;
         if (me.Ammo <= 0 && !(me.Perks.Contains("blood_price") && me.Hp > 2)) // came back to life with an empty gun
         {
@@ -314,7 +315,7 @@ public partial class Player : Node3D
         _pitch = Mathf.Clamp(_pitch + (float)(_recoilPitch.Advance(0, dt) - kickedUp), -MaxPitch, MaxPitch);
         _yaw = Mathf.Wrap(_yaw + (float)(_recoilYaw.Advance(0, dt) - kickedAside), -Mathf.Pi, Mathf.Pi);
         (_lastYaw, _lastPitch) = (_yaw, _pitch);
-        Body.Aiming = me is { ReloadUntil: 0, Hp: > 0 } && Input.IsActionPressed("aim") && !Busy;
+        Body.Aiming = me is { ReloadUntil: 0, Hp: > 0 } && Input.IsActionPressed("aim") && !Busy && !Body.Calm;
         _ads += ((Body.Aiming ? 1 : 0) - _ads) * Math.Min(1, dt * 16);
 
         var look = Basis.FromEuler(new Vector3(0, _yaw, 0));

@@ -17,7 +17,7 @@ public partial class Fx
 
     /// <summary>For this frame only: one of the small models, painted.</summary>
     public static void Piece(string kind, Basis turn, Vector3 at, Color color, float size) =>
-        _here?._flesh[kind].Add(turn.Scaled(Vector3.One * size), at, color.SrgbToLinear() * GibLight);
+        _here?._flesh[kind].Add(turn.Scaled(Vector3.One * size), at, color.SrgbToLinear() * (kind == "antibody" ? 0.6f : GibLight)); // the antibody has no paint that would darken it
 
     /// <summary>One drop that drifts by itself.</summary>
     public static void Drop(Vector3 at, Vector3 speed, Color color, float size, float life, float fall)
@@ -80,9 +80,7 @@ public partial class Fx
                 var at = a.Lerp(b, along);
                 if (a.DistanceTo(b) > 0.1f)
                     Piece("antibody", Facing(b - a) * new Basis(Vector3.Back, turn + age * 14), at, AntibodyBlue, 1.7f);
-                if (at.DistanceTo(last) > 0.05f)
-                    Tracer(last, at, AntibodyBlue, 0.3f, 0.28f);
-                last = at;
+                last = Trail(last, at, AntibodyBlue, 0.9f);
             });
         }
     }

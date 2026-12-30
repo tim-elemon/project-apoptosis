@@ -46,8 +46,8 @@ public partial class Cards : Control
         for (var i = 0; i < hand.Length; i++)
             _cards.Add(Card(Adaptations.GetById(hand[i])!, 370 + (i - (hand.Length - 1) / 2f) * 236));
         Highlight();
-        if (_cards.Count > 0)
-            _cards[0].Card.GrabFocus(); // for the gamepad
+        if (_cards.Count > 0 && Input.GetConnectedJoypads().Count > 0)
+            _cards[0].Card.GrabFocus();
         // Pops up.
         Modulate = Colors.White with { A = 0 };
         CreateTween().TweenProperty(this, "modulate:a", 1, 0.22);
@@ -62,6 +62,7 @@ public partial class Cards : Control
             Highlight();
         });
         card.PivotOffset = card.Size / 2;
+        Ui.Finish(card, 16);
         var badge = Ui.Panel(card, new Rect2(55, 18, 104, 22), Ui.Box(accent, 11));
         Ui.Label(badge, new Rect2(0, 0, 104, 22), 10, Ui.Ink, def.Strength.ToString().ToUpperInvariant());
         Ui.Label(card, new Rect2(14, 54, 186, 48), 17, Ui.Text, def.Name);

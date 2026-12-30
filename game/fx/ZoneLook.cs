@@ -15,6 +15,7 @@ public partial class ZoneLook : Node3D
     private MeshInstance3D? _skin;
     private double _age, _drip;
     private Vector3 _last;
+    private static readonly Color Pale = Color.Color8(250, 238, 190); // gold turns orange on flesh
     private float _turn;
 
     public static ZoneLook Create(Match match, Zone zone) => new() { Name = zone.Kind, _match = match, _zone = zone, Position = zone.At, _last = zone.At, _turn = GD.Randf() * 6 };
@@ -23,7 +24,7 @@ public partial class ZoneLook : Node3D
     {
         if (_zone.Kind is not ("NETosisTrap" or "MucusTrap" or "TissueGraft" or "LigandBeacon"))
             return;
-        AddChild(_skin = Fx.Skin(Tint() with { A = 0.65f }));
+        AddChild(_skin = Fx.Skin(Tint() with { A = 0.36f }));
         _skin.Scale = Vector3.One * 0.01f;
     }
 
@@ -48,14 +49,6 @@ public partial class ZoneLook : Node3D
         }
     }
 
-    // A tail behind what moves.
-    private void Tail(float width)
-    {
-        if (GlobalPosition.DistanceTo(_last) < 0.05f)
-            return;
-        Fx.Tracer(_last, GlobalPosition, Tint(), width / 2.4f, 0.28f);
-    }
-
     public override void _Process(double delta)
     {
         if (!_match.Zones.Contains(_zone))
@@ -71,7 +64,7 @@ public partial class ZoneLook : Node3D
         if (_skin != null)
         {
             _skin.Scale = _skin.Scale.Lerp(Vector3.One * Math.Max(0.01f, radius * 2), 1 - MathF.Exp(-(float)delta * 12));
-            _skin.SetInstanceShaderParameter("color", Fx.Numbers(tint with { A = 0.65f }));
+            _skin.SetInstanceShaderParameter("color", Fx.Numbers((tint == Gold ? Pale : tint) with { A = 0.36f }));
         }
         switch (_zone.Kind)
         {
@@ -104,10 +97,9 @@ public partial class ZoneLook : Node3D
                 Fx.Piece("chunk", Basis.FromEuler(new Vector3(_turn, (float)_age * 2, 0)), at, tint, size);
                 Fx.Knot(at, 1.8f, 5, tint, 0.35f, _zone.No, open);
                 Drip(delta, 14, 0.8f, 5, 20, 0.25f, 0.45f, 0.4f);
-                Tail(1.2f);
+                _last = Fx.Trail(_last, at, tint, 1.2f);
                 break;
         }
-        _last = at;
     }
 
     // A spider's web draped over the floor, which moves, so its knots are laid on it again: a few each frame, for a ray costs time.
