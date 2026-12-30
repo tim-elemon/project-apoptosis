@@ -17,7 +17,7 @@ public partial class Arena : Node3D
     private const float Near = 110;
     private const float OrganLight = 1.8f; // the lamp inside of it shines through
     private const float PedestalLight = 1.5f;
-    private const float NeonLight = 3; // more, and the halo turns red
+    private const float NeonLight = 3, LampLight = 2.3f; // more, and the halo turns red
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
@@ -253,7 +253,7 @@ public partial class Arena : Node3D
             if (look == "Neon")
             {
                 color = (color.SrgbToLinear() * 1.6f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
-                color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
+                color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color), Text(p, "n").StartsWith("BioLamp") ? LampLight : NeonLight);
             }
             if (clear > 0)
                 look = look == "Neon" ? "NeonVeil" : "Veil";
@@ -270,11 +270,11 @@ public partial class Arena : Node3D
     }
 
     // A channel at its end cannot get brighter on the screen, but the screen blooms around it: neon glows without losing its colour.
-    private static Color Shine(Color shown, Color light)
+    private static Color Shine(Color shown, Color light, float most)
     {
-        var most = Math.Max(shown.R, Math.Max(shown.G, shown.B));
+        var top = Math.Max(shown.R, Math.Max(shown.G, shown.B));
         for (var i = 0; i < 3; i++)
-            light[i] *= 1 + (NeonLight - 1) * Mathf.Pow(Mathf.Clamp(shown[i] / most, 0, 1), 2.5f); // the more a channel has, or orange would glow red
+            light[i] *= 1 + (most - 1) * Mathf.Pow(Mathf.Clamp(shown[i] / top, 0, 1), 2.5f); // the more a channel has, or orange would glow red
         return light;
     }
 

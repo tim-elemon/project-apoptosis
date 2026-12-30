@@ -27,7 +27,7 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phases 0 (groundwork), 1 (the rules, in `rules/`) and 2 (first playable version) are finished and approved by the user (2026-12-30). Phase 3 is built and under review: lungs and liver, all twelve kinds of enemies, bolts, bursts, charges and buds, fifteen waves, organ and bed to choose in the start menu, the doctors with captions and the defibrillator.
+Phases 0 (groundwork), 1 (the rules, in `rules/`) and 2 (first playable version) are finished and approved by the user (2026-12-30). Phase 3 is built and passed review; the user plays it next: lungs and liver, all twelve kinds of enemies, bolts, bursts, charges and buds, fifteen waves, organ and bed to choose in the start menu, the doctors with captions and the defibrillator.
 - `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
 - Objectives are skipped and there are no cards yet. Phases 4 and 6 end that.
 - `rules/Doctors.cs` says when the doctors do what; `game/hud/Monitor.cs` shows and plays it.

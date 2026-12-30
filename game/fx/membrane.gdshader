@@ -7,5 +7,5 @@ instance uniform vec4 color = vec4(1.0);
 void fragment() {
 	float edge = pow(1.0 - abs(dot(NORMAL, VIEW)), 6.0);
 	ALBEDO = color.rgb;
-	ALPHA = color.a * (0.03 + 0.8 * edge);
+	ALPHA = color.a * (0.03 + 0.8 * edge) * smoothstep(1.5, 5.0, length(VERTEX)); // or its rim is a sheet across the screen
 }
