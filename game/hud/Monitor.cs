@@ -44,11 +44,9 @@ public partial class Monitor : Control
             return;
         }
         var before = _share;
-        _share = Math.Clamp(board.Organ / Math.Max(1, board.OrganMax), 0, 1);
-        (_pulse, var wanted) = Patients.Vitals(_share);
-        // Regeneration around a threshold must not ring the alarm again and again: getting better takes a little more.
-        if (_share > before && Patients.Vitals(_share - 0.05).Condition == Condition)
-            wanted = Condition;
+        _share = Math.Clamp(Math.Floor(board.Organ) / Math.Max(1, board.OrganMax), 0, 1);
+        _pulse = Patients.Vitals(_share).Bpm;
+        var wanted = Patients.Next(Condition, before, _share);
         if (_share < before)
         {
             _flash = 1;

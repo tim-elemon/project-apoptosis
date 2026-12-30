@@ -33,7 +33,7 @@ public partial class Match
             Until = Now + BoltLife, From = enemy.Def.Id, Color = enemy.Color,
         };
         _bolts.Add(bolt);
-        Rpc(nameof(ShowBolt), bolt.No, bolt.At, bolt.Speed, bolt.Color);
+        Rpc(nameof(ShowBolt), bolt.No, bolt.At, bolt.Speed, bolt.Color, (float)BoltLife);
     }
 
     // They fly through walls, as in Roblox. The user wants them to hit cover once the copy is complete (HANDOFF 4).
@@ -86,7 +86,7 @@ public partial class Match
     }
 
     [Rpc(CallLocal = true)]
-    private void ShowBolt(int no, Vector3 at, Vector3 speed, Color color) => Fx.Fly(no, at, speed, color, 1.8f, (float)BoltLife);
+    private void ShowBolt(int no, Vector3 at, Vector3 speed, Color color, float life) => Fx.Fly(no, at, speed, color, 1.8f, life);
 
     [Rpc(CallLocal = true)]
     private void ShowBoltGone(int no) => Fx.Land(no);

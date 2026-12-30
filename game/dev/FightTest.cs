@@ -193,6 +193,25 @@ public partial class FightTest : Node3D
         await Until(() => me.Hp < Fighter.MaxHp, 6);
         Check(me.Hp < Fighter.MaxHp && foe.At.DistanceTo(me.Body.GlobalPosition) > 25, $"E. coli hits from {foe.At.DistanceTo(me.Body.GlobalPosition):0} studs away for {Fighter.MaxHp - me.Hp:0.0}");
 
+        foe = await Come("Klebsiella", new Vector3(0, 20, -78));
+        var rest = foe.Def.RangedRange * 0.65;
+        float Away() => foe.At.DistanceTo(_arena.Organ); // I am behind it, out of its sight
+        await Until(() => Away() < rest + 1, 8);
+        await Steps(1);
+        Check(Math.Abs(Away() - rest) < 2, $"a shooter stops {Away():0.0} studs away, wanted {rest:0.0}");
+
+        // It cannot get on: up, aside, and then back to a hole.
+        foe = await Come("Staphylococcus", new Vector3(0, 20, 45));
+        (foe.SlowUntil, foe.SlowFactor) = (double.MaxValue, 0);
+        var from = foe.At;
+        await Steps(1.2);
+        var up = foe.At - from;
+        await Steps(1.1);
+        var aside = foe.At - from - up;
+        await Steps(1.1);
+        var hole = _arena.Holes.Min(h => h.At.DistanceTo(foe.At));
+        Check(Math.Abs(up.Y - 10) < 1 && new Vector2(aside.X, aside.Z).Length() > 12 && hole < 8, $"a stuck one goes up {up.Y:0}, aside {new Vector2(aside.X, aside.Z).Length():0}, then to {hole:0.0} from a hole");
+
         foe = await Come("Aspergillus", new Vector3(0, 11, 0));
         var other = _match.Spawn("Staphylococcus", foe.At + Vector3.Up * 12);
         var waited = await Until(() => me.Hp < Fighter.MaxHp, 3);

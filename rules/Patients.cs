@@ -67,6 +67,14 @@ public static class Patients
 		return new Patient(name, roll(19, 88), roll(56, 68) + 22 * severity, illnesses);
 	}
 
+	// Regeneration around a threshold must not ring the alarm again and again, or end an arrest at once: getting better takes a little more.
+	// `before` is the share a moment ago; asked again without a change, the answer stays the same.
+	public static Condition Next(Condition now, double before, double share)
+	{
+		var wanted = Vitals(share).Condition;
+		return wanted < now && share >= before && Vitals(share - 0.05).Condition == now ? now : wanted;
+	}
+
 	// What the monitor shows for the share of the organ that is left: beats per minute, and how bad it is.
 	public static (double Bpm, Condition Condition) Vitals(double share)
 	{

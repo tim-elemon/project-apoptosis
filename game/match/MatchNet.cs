@@ -121,6 +121,8 @@ public partial class Match
         RpcId(id, nameof(ShowClock), Now, Arena.Layout);
         foreach (var e in Enemies)
             RpcId(id, nameof(ShowSpawn), e.Def.Id, e.No, e.At);
+        foreach (var b in _bolts)
+            RpcId(id, nameof(ShowBolt), b.No, b.At, b.Speed, b.Color, (float)(b.Until - Now));
         SendBoard(Board, id);
         Revive(Fighters[id]);
     }
