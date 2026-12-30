@@ -8,7 +8,7 @@ try() { # name, file, text to add
 	cp "$copy" "$2"; rm "$copy"
 }
 try "code that does not compile" game/dev/Shoot.cs "class {"
-try "a compiler warning" rules/Placeholder.cs "class Unused { void M() { int x; } }"
-try "a failing test" tests/SmokeTests.cs "public class Broken { [Xunit.Fact] public void No() => Xunit.Assert.True(false); }"
+try "a compiler warning" rules/Boarding.cs "class Unused { void M() { int x; } }"
+try "a failing test" tests/CombatMathTests.cs "public class Broken { [Xunit.Fact] public void No() => Xunit.Assert.True(false); }"
 bash tools/check.sh || bad=1
 exit $bad

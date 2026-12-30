@@ -23,7 +23,10 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork) is done. Next: phase 1, the rules without graphics.
+Phase 0 (groundwork) and phase 1 (the rules, in `rules/`) are done. Next: phase 2, the first playable version, starting with movement.
+- `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
+- Not ported yet, because they belong to screens or light: `Comfort` (settings), `SceneGrade`, `Flesh`. `CueTimes` is not needed: every sound is a file of its own.
+- Left out for good, because nothing in Roblox used them: the old pull cone and its numbers, the flat steering, `ORGAN_NAME`, the hit result's `appliedTag`.
 Reference pictures of effects, objectives, the card choice and the end screens are not taken yet. Whoever builds one of them takes them first.
 
 ## 4. Differences from Roblox
@@ -59,18 +62,20 @@ The changes decided for later phases (lobby in first person, own title screen, t
 - `lab_scene`, `lab_ally` and `antibody` are white: code colours them (`LabBuilder.luau`).
 - `organ.glb` is not used: every organ is a plain ball on a pedestal, on the user's wish.
 
-### Odd behaviour in Roblox, for the user to decide
-Copied as it is until the user says otherwise. All are marked `(odd: ...)` in `docs/reference/features.md` with file and line.
-- Rooted, trapped or pinned enemies still bite and shoot; only hooked ones stop.
-- Enemy bolts fly through walls and cover.
+### Odd behaviour in Roblox
+Marked `(odd: ...)` in `docs/reference/features.md` with file and line. Copy them exactly first. **Decided by the user on 2026-12-29, to change after the exact copy is done:**
+1. Enemy bolts fly through walls and cover: fix, they must hit cover.
+2. Rooted, trapped or pinned enemies still bite and shoot (only hooked ones stop): fix.
+3. An ability on cooldown gives no answer: a small buzzer sound, no text. (Low, never squeaky.)
+4. The `V` list stays open over the card choice, death and end screens: fix, it closes.
+5. Reduced motion leaves out recoil, view bob and camera lean: these three get a setting of their own.
+6. Only the whole-screen hurt flash is limited to three a second: fix, the edge and side flashes count too.
+
+Not decided yet:
 - Enemies choose their target by flat distance, so height does not count.
 - Great Net holds enemies at any height, but its card says "Web the floor".
-- The `V` list stays open over the card choice, death and end screens.
 - Keys 1-3 still switch ammo while a menu is open.
-- An ability on cooldown gives no sound or text, against our own rule "a press always answers".
-- Reduced motion does not cover recoil, view bob, lean and the landing dip.
-- Only the whole-screen hurt flash is limited to three a second, not the edge and side flashes.
-- The adaptation list and the lab menu have no gamepad button.
+- The adaptation list and the lab menu have no gamepad button. (The plan wants every screen usable with a gamepad.)
 - The death card first says "RESPAWNING IN", then "RECOVERY IN".
 
 ## 5. Lessons
@@ -85,6 +90,12 @@ Copied as it is until the user says otherwise. All are marked `(odd: ...)` in `d
 
 - **A pipe hides a failed build.** `build | grep && fail` let code through that did not compile. Ask the program's own exit code.
 - **A window with a title bar is smaller than asked.** `shoot.sh` uses one without, so pictures are exactly as large as wanted.
+
+- **Prove a port with the original's own answers.** `tools/roblox/golden.sh` runs the frozen Roblox rules and writes their tables, about 12,000 answers and 24 whole matches to `tests/golden/`; `tests/GoldenTests.cs` asks C# the same questions. When a rule changes on purpose, add its path to the `allowed` list there and a line to section 4.
+- **Whole numbers divide differently.** In C# `7 / 2` is 3. Numbers in `Tuning` are `double`, except counts of things.
+- **Luau's `%` is never negative, C#'s is.** The heartbeat asks for times before 0.
+- **Tests run side by side.** One that changes `Tuning` must share an xunit collection with those that read the same value.
+- **Print numbers with the invariant culture,** or a German Windows writes "0,5".
 
 ### Still true from Roblox
 - **"In the air" is measured from what is under the feet,** not from the floor of the arena, or the top of a pillar becomes a safe place.
