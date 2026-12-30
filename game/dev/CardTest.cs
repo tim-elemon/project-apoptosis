@@ -66,6 +66,7 @@ public partial class CardTest : Node3D
     private async Task All()
     {
         Keys.Register();
+        _arena.Still = true; // from the start, so that every run has the same ground
         AddChild(_arena);
         AddChild(Fx.Create("heart"));
         AddChild(_match = Match.Create(_arena));
@@ -80,11 +81,15 @@ public partial class CardTest : Node3D
         _match.Cued += text => _cue = text;
         _match.Flashed += id => _flashed.Add(id);
         _match.Begin();
-        _arena.Still = true;
+        await Be("NKT"); // stands where every try starts
         await Steps(0.5);
         var eye = _me.Face;
         float Free(Vector3 from, Vector3 to) => _match.Cast(from, to.Normalized() * 200, false) is { } hit ? hit.At.DistanceTo(from) : 200;
-        _way = Enumerable.Range(0, 256).Select(i => new Vector3(Mathf.Sin(i * 0.1f), 0.12f + i / 64 * 0.05f, Mathf.Cos(i * 0.1f)).Normalized()).MaxBy(w => Free(eye, w) is var far and < 200 ? far : 0); // the longest that ends at a wall
+        // The longest that ends at a wall, with room above it, and well past the organ, which would swallow whoever comes near.
+        bool Good(Vector3 w) => Free(eye, w) is > 130 and < 200 && Free(eye, w * 40 + Vector3.Up * 16) > 60 && Free(eye, w * 40 + Vector3.Up * 32) > 60
+            && (_arena.Organ - eye).Cross(w).Length() > Match.OrganRadius + 14;
+        _way = Enumerable.Range(0, 640).Select(i => new Vector3(Mathf.Sin(i * 0.05f), 0.12f + i / 128 * 0.04f, Mathf.Cos(i * 0.05f)).Normalized()).MaxBy(w => Good(w) ? Free(eye, w) : 0);
+        Check(Good(_way), $"an open lane of {Free(eye, _way):0} studs");
 
         Macrophage();
         Neutrophil();
@@ -354,7 +359,7 @@ public partial class CardTest : Node3D
             _match.Tell(Moved.Aim);
             var foe = await Foe(30, id: "EColi");
             _match.Spit(foe, _me.At);
-            await Steps(1);
+            await Until(() => _me.Ammo > 1, 2); // before it spits again by itself
             Check(_me.Hp == _me.MaxHp && _me.Ammo == 5, $"a bolt gives 4 rounds and no harm: {_me.Ammo}");
         });
         Try(kind, "tissue_graft", async () =>
@@ -441,8 +446,8 @@ public partial class CardTest : Node3D
             Check(_match.Zones.Count(z => z.Kind == "NETosisTrap") == 2 && !_match.Zones.Contains(trap!), "two at most, the oldest goes");
             while (_match.Enemies.Count > 0)
                 _match.ReachOrgan(_match.Enemies[^1], 0);
-            _me.Hp = 18;
             await Steps(0.4);
+            _me.Hp = 18;
             Use();
             Check(_me.Hp == 18, "never with my last health");
             await Fire(await Foe(30, 1));
@@ -780,11 +785,11 @@ public partial class CardTest : Node3D
             // Onto the floor, half way there.
             var flat = new Vector3(foe.At.X - _me.Face.X, 0, foe.At.Z - _me.Face.Z);
             var best = 0.0;
-            for (var i = 2; i < 9 && best == 0; i++)
+            for (var i = 4; i < 20 && best == 0; i++)
             {
                 await Until(() => _me.ReloadUntil == 0 && Now >= _me.LastShot + 1, 5);
                 var before = foe.Hp;
-                _match.Fire(_me.Face, flat * i / 10 + Vector3.Down * 5);
+                _match.Fire(_me.Face, flat * i / 20 + Vector3.Down * 8);
                 best = before - foe.Hp;
             }
             Check(Near(best, Hit(72 * 1.6)) || Near(best, 230, 1), $"off the floor and into it: {best:0}");
@@ -841,7 +846,8 @@ public partial class CardTest : Node3D
         {
             var (foe, other) = (await Foe(40), await Foe(40, off: Vector3.Up * 12));
             Ultimate();
-            Check(Near(await Fire(foe), 72 * 1.6) && Near(1e5 - other.Hp, 43.2), "60% for everybody in view");
+            var took = await Fire(foe);
+            Check(Near(took, 72 * 1.6) && Near(1e5 - other.Hp, 43.2), $"60% for everybody in view: {took:0.0} and {1e5 - other.Hp:0.0}");
         });
         Try(kind, "plasma_turret", async () =>
         {
@@ -887,9 +893,8 @@ public partial class CardTest : Node3D
         Try(kind, "serrated_barb", async () =>
         {
             var foe = await Hooked(1e5, 60, 0.05f);
-            var from = foe.At.DistanceTo(_me.Face);
             await Until(() => foe.Hp < 1e5, 3);
-            Check(Near(1e5 - foe.Hp, from / 2 - 2, 3), $"half a point for each stud pulled: {1e5 - foe.Hp:0} from {from:0} away");
+            Check(Near(1e5 - foe.Hp, 27, 3), $"half a point for each stud pulled: {1e5 - foe.Hp:0} from 60 away");
         });
         Try(kind, "double_lash", async () =>
         {

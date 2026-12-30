@@ -83,6 +83,7 @@ public partial class Fx : Node3D
         public Vector3 From, To;
         public Color Color;
         public float Width, Clear, Age, Life;
+        public bool Tail; // a flat ribbon instead of a bar
     }
 
     private struct Gib
@@ -124,7 +125,7 @@ public partial class Fx : Node3D
     private readonly List<Lash> _lashes = [];
     private readonly List<Glob> _globs = [];
     private readonly Dictionary<string, Cloud> _flesh = [];
-    private Cloud _splatCloud = null!, _ringCloud = null!, _streakCloud = null!, _strandCloud = null!;
+    private Cloud _splatCloud = null!, _ringCloud = null!, _streakCloud = null!, _tailCloud = null!, _strandCloud = null!;
     private SceneGrade _grade = null!;
 
     public static Fx Create(string stageId) => new() { Name = "Fx", _grade = SceneGrade.Of(stageId) };
@@ -138,6 +139,11 @@ public partial class Fx : Node3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
             Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+        }, 400);
+        _tailCloud = new Cloud(this, new QuadMesh(), new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
+            Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
         }, 400);
         foreach (var kind in new[] { "chunk", "shred", "nucleoid" })
         {
@@ -169,6 +175,15 @@ public partial class Fx : Node3D
         material.SetShaderParameter("picture", picture);
         material.SetShaderParameter("exposure", Mathf.Pow(2, (float)_grade.Exposure));
         return material;
+    }
+
+    // Flat, and turned to the camera: boxes would show their sides and ends.
+    private void Ribbon(Vector3 from, Vector3 to, float width, Color color)
+    {
+        var (way, middle) = (to - from, (from + to) / 2);
+        var side = way.Cross(GetViewport().GetCamera3D().GlobalPosition - middle).Normalized();
+        if (side != Vector3.Zero)
+            _tailCloud.Add(new Basis(side * width, way, side.Cross(way).Normalized()), middle, color);
     }
 
     private static float Rand(float from, float to) => (float)GD.RandRange((double)from, to);
@@ -212,7 +227,7 @@ public partial class Fx : Node3D
     {
         if (_here is not { } fx || from.DistanceTo(to) < 1)
             return from;
-        fx._streaks.Add(new Streak { From = from, To = to, Color = fx._grade.Unfilmed(color), Width = width, Clear = 0.35f, Life = 0.28f });
+        fx._streaks.Add(new Streak { From = from, To = to, Color = fx._grade.Unfilmed(color), Width = width, Clear = 0.35f, Life = 0.28f, Tail = true });
         return to;
     }
 
@@ -358,7 +373,11 @@ public partial class Fx : Node3D
             var left = (1 - s.Age) * (1 - s.Age);
             var width = Mathf.Lerp(0.01f, s.Width, left);
             var way = s.To - s.From;
-            _streakCloud.Add(Facing(way) * Basis.Identity.Scaled(new Vector3(width, width, way.Length())), (s.From + s.To) / 2, s.Color with { A = (1 - s.Clear) * left });
+            var clear = s.Color with { A = (1 - s.Clear) * left };
+            if (s.Tail)
+                Ribbon(s.From, s.To, width, clear);
+            else
+                _streakCloud.Add(Facing(way) * Basis.Identity.Scaled(new Vector3(width, width, way.Length())), (s.From + s.To) / 2, clear);
             s.Age += dt / s.Life;
             if (!Gone(_streaks, i, s.Age))
                 _streaks[i] = s;
@@ -400,11 +419,11 @@ public partial class Fx : Node3D
             var length = g.Speed * Math.Min(g.Age * g.Life, 0.28f) / pieces;
             if (length.IsZeroApprox())
                 continue;
-            for (var n = 2; n < pieces; n++) // whoever shot it looks along it: the thick end would hide the crosshair
+            for (var n = 0; n < pieces; n++)
             {
                 var left = 1 - (n + 0.5f) / pieces;
                 var width = g.Size * 0.78f * left;
-                _streakCloud.Add(Facing(length) * Basis.Identity.Scaled(new Vector3(width, width, length.Length())), g.At - length * (n + 0.5f), _grade.Unfilmed(g.Color) with { A = 0.35f * left });
+                Ribbon(g.At - length * n, g.At - length * (n + 1), width, _grade.Unfilmed(g.Color) with { A = 0.65f * left });
             }
         }
         for (var i = _lashes.Count - 1; i >= 0; i--)
@@ -436,6 +455,7 @@ public partial class Fx : Node3D
         _splatCloud.Show();
         _ringCloud.Show();
         _streakCloud.Show();
+        _tailCloud.Show();
         _strandCloud.Show();
         foreach (var cloud in _flesh.Values)
             cloud.Show();

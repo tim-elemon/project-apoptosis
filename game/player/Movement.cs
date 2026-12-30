@@ -366,7 +366,7 @@ public partial class Movement : CharacterBody3D
         {
             y = 0;
         }
-        else if (pressingWall)
+        else if (pressingWall && !Calm)
         {
             y = Math.Max(y, -(float)M.WallFallSpeed);
         }

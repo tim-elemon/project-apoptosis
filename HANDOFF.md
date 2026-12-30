@@ -153,6 +153,8 @@ Not decided yet:
 - **`GetNode` paths must be the same on both screens** or no message arrives: the host and the guest need the same scene at the same place.
 - **Test rounding with a tolerance.** `Assert.Equal(a, b, 5)` rounds both sides first and fails when a value lies on the edge.
 
+- A test that fails now and then is a broken test. Ours measured its firing lane while the player was still falling. Freeze the arena before it is built into the scene, wait until the player stands, and run a new test eight times before trusting it.
+- What flies leaves a flat ribbon turned to the camera (`Fx.Trail`). Boxes show their sides and ends.
 - In a test, free the bodies you add. A teammate left standing caught every later shot, and forty checks failed for that one reason.
 - Look at the time and what the ray hit before changing the game: nearly every failure of the first card test was the test's own (two enemies in one spot, a lane without a wall at its end, acid reaching the enemy behind).
 

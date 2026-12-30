@@ -141,7 +141,7 @@ public partial class Player : Node3D
         if (_aimed != Body.Aiming)
             Match.Tell(Body.Aiming ? Moved.Aim : Moved.AimEnd);
         _aimed = Body.Aiming;
-        if (!me.Perks.Contains("trap_jump") || now < _nextLeap || !Match.Zones.Any(z => z.Kind == "NETosisTrap" && z.Owner == me && z.At.DistanceTo(me.At) < z.Radius * 0.6))
+        if (Body.Calm || !me.Perks.Contains("trap_jump") || now < _nextLeap || !Match.Zones.Any(z => z.Kind == "NETosisTrap" && z.Owner == me && z.At.DistanceTo(me.At) < z.Radius * 0.6))
             return;
         _nextLeap = now + 0.8;
         Match.Tell(Moved.TrapJump);
@@ -193,9 +193,9 @@ public partial class Player : Node3D
             (_slid, _aimed) = (false, false); // the kit forgets it with the body
             return;
         }
+        Body.Calm = Match is { Board.Fighting: false };
         if (Match?.Me is { } alive)
             Shape(alive);
-        Body.Calm = Match is { Board.Fighting: false };
         Body.Step(delta, Busy ? new Movement.Wish(Vector3.Zero, Vector3.Forward, false, false) : Want());
     }
 
