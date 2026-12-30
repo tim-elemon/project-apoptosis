@@ -180,8 +180,10 @@ public partial class Fx : Node3D
     // Flat, and turned to the camera: boxes would show their sides and ends.
     private void Ribbon(Vector3 from, Vector3 to, float width, Color color)
     {
+        if (GetViewport().GetCamera3D() is not { } camera)
+            return;
         var (way, middle) = (to - from, (from + to) / 2);
-        var side = way.Cross(GetViewport().GetCamera3D().GlobalPosition - middle).Normalized();
+        var side = way.Cross(camera.GlobalPosition - middle).Normalized();
         if (side != Vector3.Zero)
             _tailCloud.Add(new Basis(side * width, way, side.Cross(way).Normalized()), middle, color);
     }

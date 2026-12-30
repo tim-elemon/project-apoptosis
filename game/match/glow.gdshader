@@ -6,7 +6,7 @@ stencil_mode read, write, compare_not_equal, 1; // each pixel once, however many
 uniform vec4 color = vec4(1.0);
 
 void fragment() {
-	float edge = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 3.0);
+	float edge = pow(1.0 - abs(dot(normalize(NORMAL), VIEW)), 4.0);
 	ALBEDO = color.rgb;
 	ALPHA = mix(0.15, 0.95, edge);
 }

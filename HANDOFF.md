@@ -30,7 +30,7 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 ## 3. State
 Phases 0 (groundwork), 1 (the rules, in `rules/`) and 2 (first playable version) are finished and approved by the user (2026-12-30). Phase 3 is built and passed review; the user plays it next: lungs and liver, all twelve kinds of enemies, bolts, bursts, charges and buds, fifteen waves, organ and bed to choose in the start menu, the doctors with captions and the defibrillator.
 - `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
-- Phase 4 is built: all classes, eight guns, 46 cards, 23 perks, 12 ultimates. Each class has its own file `game/match/<Class>Kit.cs` for what only it can do; `Kit.cs` lists what a kit may change. `game/fx/Acts.cs` shows what kits do, `game/fx/ZoneLook.cs` draws traps, nets and turrets.
+- Phase 4 is built and passed review; the user plays it next: all classes, eight guns, 46 cards, 23 perks, 12 ultimates. Each class has its own file `game/match/<Class>Kit.cs` for what only it can do; `Kit.cs` lists what a kit may change. `game/fx/Acts.cs` shows what kits do, `game/fx/ZoneLook.cs` draws traps, nets and turrets.
 - Objectives come in phase 6. Until then every one counts as won, so cards come after every third wave.
 - In practice `B` chooses class, perks and cards. `game/dev/CardTest.cs` tries every one of them and fails if a new card or perk has no check.
 - `rules/Doctors.cs` says when the doctors do what; `game/hud/Monitor.cs` shows and plays it.
