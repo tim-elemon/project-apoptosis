@@ -361,10 +361,10 @@ if __name__ == "__main__":
 
     wet = {name: finish(name, raw) for name, raw in squishes()}
     for name, a in wet.items():
-        # A pair of feet: the steps of one wetness are equally loud. Pushed into saturation until they are.
+        # The steps of one wetness are equally loud, and so are the landings. Pushed into saturation until they are.
         most = max(loud(b) for other, b in wet.items() if other[:-1] == name[:-1])
         drive = 0.1
-        while name.startswith("step") and loud(a) < most * 0.97 and drive < 6:
+        while loud(a) < most * 0.97 and drive < 6:
             a = np.tanh(wet[name] * drive) / np.tanh(drive) * 0.94
             drive += 0.1
         check(name, a)

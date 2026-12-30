@@ -8,7 +8,7 @@ namespace Apoptosis;
 public static class Models
 {
     // By Roblox's name: the file, its factor to studs, and what moves its origin to Roblox's pivot.
-    private static readonly Dictionary<string, (string File, float Factor, Vector3 Move)> All = new()
+    private static readonly Dictionary<string, (string File, float Factor, Vector3 Move)> Files = new()
     {
         ["NktShotgunModel"] = ("nkt_shotgun", 1.65f, new(0, -0.01f, -0.05f)),
         ["StaphModel"] = ("staph", 3.17f, new(-0.04f, -1.82f, -0.25f)),
@@ -19,7 +19,7 @@ public static class Models
     /// <summary>A pivot with the model's parts in it, each a MeshInstance3D by its own name.</summary>
     public static Node3D Load(string name)
     {
-        var (file, factor, move) = All[name];
+        var (file, factor, move) = Files[name];
         var pivot = new Node3D { Name = name };
         foreach (var part in Parts(file))
         {
@@ -45,9 +45,14 @@ public static class Models
         look.EmissionEnergyMultiplier = 0.45f;
     }
 
+    /// <summary>Everything a fight needs. Whoever holds this keeps it loaded: reading a model when its first enemy appears stops the game for 150 ms.</summary>
+    public static List<PackedScene> All() => [.. Files.Values.Select(m => m.File).Append("fx_props").Select(Scene)];
+
+    private static PackedScene Scene(string file) => GD.Load<PackedScene>($"res://assets/models/{file}.glb");
+
     private static IEnumerable<MeshInstance3D> Parts(string file)
     {
-        var scene = GD.Load<PackedScene>($"res://assets/models/{file}.glb").Instantiate();
+        var scene = Scene(file).Instantiate();
         var parts = scene.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>().ToList();
         foreach (var part in parts)
         {

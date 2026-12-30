@@ -62,7 +62,10 @@ public partial class FightTest : Node3D
         var waited = await Until(() => _match.Board.Organ < _match.Board.OrganMax, 60);
         Check(waited < 60, $"left alone, the first one bites the organ after {waited:0} s: {_match.Board.Organ:0} of {_match.Board.OrganMax:0} left");
 
+        _player.Body.Reel(null, me.Body.GlobalPosition + Vector3.Up * 60);
         _match.Hurt(me, 1000, Vector3.Zero);
+        await Steps(0.1);
+        Check(!_player.Body.Reeling, "dying ends a flight along the hook");
         Check(me.Hp == 0 && me.RespawnAt > _match.Now, "a player dies");
         waited = await Until(() => me.Hp > 0, 30);
         Check(me.Hp == Fighter.MaxHp && me.Body.GlobalPosition.DistanceTo(_arena.SpawnPos) < 20, $"and is back at the start after {waited:0.0} s");

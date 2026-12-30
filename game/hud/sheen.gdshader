@@ -2,6 +2,7 @@
 shader_type canvas_item;
 
 uniform vec2 size = vec2(100.0);
+uniform float radius = 12.0;
 varying vec2 at;
 
 void vertex() {
@@ -9,7 +10,8 @@ void vertex() {
 }
 
 void fragment() {
-	if (at.x >= 0.0 && at.y >= 0.0 && at.x <= size.x && at.y <= size.y) {
+	vec2 out_by = abs(at - size * 0.5) - size * 0.5 + radius;
+	if (length(max(out_by, 0.0)) + min(max(out_by.x, out_by.y), 0.0) < radius) {
 		vec2 way = vec2(-0.574, 0.819); // 125 degrees
 		vec2 p = at / size - 0.5;
 		float t = clamp(dot(p, way) / (abs(way.x) + abs(way.y)) + 0.5, 0.0, 1.0);

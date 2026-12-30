@@ -1,5 +1,5 @@
 # Phase 2: first playable version
-Status: all built 2026-12-30, in review
+Status: built and reviewed 2026-12-30, waits for the user
 
 - [x] 15 Movement, replayed against nine Roblox recordings
 - [x] 16 Living heart arena
@@ -13,7 +13,9 @@ Status: all built 2026-12-30, in review
 - [x] 22 Main effects and sounds
 - [x] 23 Light of the heart: shafts, motes, vein strength and relief up close, lamps pinker with a small glow
 - [x] 24 Second player on the same PC
-- [ ] Review of 18 to 24
+- [x] Review of 18 to 24: passed in the second round on 2026-12-30 (usability, accuracy, quality: fight 8, 9, 8; looks and sound 8, 8, 8)
 - [ ] **The user plays it and says whether it feels right**
 
 Later: the once-a-second memory tidy-up sits in `Arena`. Move it when places without an arena (menus, lobby) are built.
+
+Known small leftovers: dark tissue far away is about 30% too dark; lamps a little less pink than in Roblox; no test for giving up a join after 5 s.

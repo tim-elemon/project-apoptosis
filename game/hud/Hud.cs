@@ -160,14 +160,16 @@ public partial class Hud : CanvasLayer
         if (board.Phase != _phase)
             PhaseChanged(board);
         _phase = board.Phase;
+        if (over != _over)
+            Player.Busy = _over = over;
         if ((dead || over) != _free) // the mouse belongs to the cards then
         {
             _free = dead || over;
-            if (DisplayServer.GetName() != "headless" && Shoot.Arg("shoot", "") == "")
-                Input.MouseMode = _free ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+            if (_free)
+                Input.MouseMode = Input.MouseModeEnum.Visible;
+            else
+                Player.Take();
         }
-        if (over != _over)
-            Player.Busy = _over = over;
         var fade = (float)Mathf.MoveToward(_shade.Modulate.A, over ? 1 : 0, delta / 0.16);
         _blur.Modulate = _shade.Modulate = Colors.White with { A = fade };
 

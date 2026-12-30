@@ -108,8 +108,9 @@ public partial class Practice : Node3D
             Ui.Outline(Ui.Label(wait, new Rect2(0, 0, 400, 50), 30, Ui.Text, "JOINING ..."));
             match.Placed += _ =>
             {
-                if (_joining)
-                    _player.Busy = _joining = false;
+                if (_joining && !match.Over) // else the end card has the mouse
+                    _player.Take();
+                _joining = false;
                 if (IsInstanceValid(wait))
                     wait.QueueFree();
             };

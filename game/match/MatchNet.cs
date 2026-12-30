@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using Apoptosis.Rules;
@@ -74,8 +75,13 @@ public partial class Match
     private void NobodyThere() => Lost?.Invoke("Nobody hosts a match there.");
     private void HostGone() => Lost?.Invoke("The host has left the match.");
 
+    private List<PackedScene> _models = [];
+
+    public override void _EnterTree() => _models = Models.All();
+
     public override void _ExitTree()
     {
+        _models.ForEach(m => m.Dispose()); // or .NET still holds them when Godot is already gone
         if (_open)
             Multiplayer.PeerDisconnected -= Leave;
         if (_knock != null)

@@ -53,7 +53,10 @@ public partial class JoinTest : Node3D
         if (_joins)
             _match.JoinAt("127.0.0.1", "NKT", 4);
         else
+        {
             Check(_match.Open(), "the port is free");
+            Multiplayer.PeerConnected += _ => _match.Spawn("Staphylococcus", _arena.Organ + new Vector3(0, 60, 60)); // the guest hears of this one twice
+        }
         var me = _match.Join(Multiplayer.GetUniqueId(), _player.Body, "NKT", 4);
         _player.Match = _match;
         AddChild(_player);
@@ -64,7 +67,7 @@ public partial class JoinTest : Node3D
         Check(await Until(() => _match.Fighters.Count == 2, 30), $"two players {lost}");
         if (!_joins)
             _match.Spawn("Salmonella", _arena.Organ + new Vector3(-60, 60, 0));
-        Check(await Until(() => _match.Enemies.Count == 2, 5), $"the same enemies: {string.Join(", ", _match.Enemies.Select(e => $"{e.Def.Id} {e.No}"))}");
+        Check(await Until(() => _match.Enemies.Count == 3, 5), $"the same enemies: {string.Join(", ", _match.Enemies.Select(e => $"{e.Def.Id} {e.No}"))}");
         var mate = _match.Fighters.Values.First(f => f != me);
         Check(await Until(() => mate.Body.GlobalPosition.DistanceTo(_arena.SpawnPos) < 30, 5), "the other one stands at the start");
 
@@ -78,7 +81,7 @@ public partial class JoinTest : Node3D
             _match.Fire(me.Face, foe.Middle - me.Face);
             Check(await Until(() => me.Ammo == shells - 1, 3), "a shot counts");
             _match.Ability(me.Face, _match.Enemies[^1].Middle - me.Face);
-            Check(await Until(() => _match.Enemies.Exists(e => e.OnHook) || me.AbilityReadyAt > 0, 3), "throws the hook, and leaves with it");
+            Check(await Until(() => _match.Enemies.Exists(e => e.OnHook), 3), "catches one with the hook, and leaves with it");
         }
         else
         {

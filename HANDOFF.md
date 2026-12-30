@@ -27,7 +27,7 @@ The Godot port of the Roblox game Immune Defense. Read `CLAUDE.md` first (the ru
 - Hear every sound: run the showroom scene with the user argument `sounds`.
 
 ## 3. State
-Phase 0 (groundwork), phase 1 (the rules, in `rules/`) and phase 2 (the first playable version) are built: movement, the heart, the NKT's gun and hook, three enemies, five waves, victory and defeat, the HUD, effects, sounds, light, and a second player on the same PC. Movement, mouse speed and full jumps are approved by the user (2026-12-30). Now the user plays the rest; phase 3 begins when they say so.
+Phase 0 (groundwork), phase 1 (the rules, in `rules/`) and phase 2 (the first playable version) are built: movement, the heart, the NKT's gun and hook, three enemies, five waves, victory and defeat, the HUD, effects, sounds, light, and a second player on the same PC. Movement, mouse speed and full jumps are approved by the user (2026-12-30). Both reviewers passed steps 18 to 24 in the second round (fight 8, 9, 8; looks and sound 8, 8, 8). Now the user plays the rest; phase 3 begins when they say so.
 - `game/match/Match*.cs`: the host decides about everything. `Ask...` methods come from a player's screen, `Show...` methods go to all screens. Playing alone is hosting with one player.
 - Only three enemies exist, so the others in a wave are replaced by them (`Match.Built`), and objectives are skipped. Phases 5 and 6 end that.
 - `rules/` holds every table and pure calculation of Roblox's `src/shared`, without Godot. The C# files are the source now: change numbers there (`Tuning.cs` first).
@@ -127,10 +127,11 @@ Not decided yet:
 - **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
 - **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
 
-- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. Neon now gets 6 times the light in the channels that are full already (`Arena.Shine`), which changes its halo and not its colour, and the threshold lies above all else.
+- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. Neon now gets 10 times the light in the channels that are full already (`Arena.Shine`), which changes its halo and not its colour, and the threshold lies above all else.
 - **A colour given to one object's shader (`SetInstanceShaderParameter`) is made linear by Godot.** Light that is linear already comes out darker and wrong in hue: pass numbers (`Fx.Numbers`).
 - **Roblox's light wraps around surfaces.** Godot's falls to nothing at 90 degrees, so sides that face away came out half as bright, whatever the strengths. `light()` in `tissue.gdshader` reaches further round (`wrap`), and the error of the three compared pictures fell from 13 to 9.
 - **Fit on several views and on single areas.** A good average over the whole picture hid a floor that was a third too dark.
+- **Load models before the fight.** Godot drops a file nobody holds, so the first enemy of a wave stopped the game for 156 ms (33 ms now). `Match` holds them all (`Models.All`). `fps=1` with `start=waves` shows the slowest frame.
 - **Volume and speed belong to a player, not to a sound.** Playing again with other values changes what still sounds. `Sfx` gives each of the four overlapping voices its own player.
 - **Bad moments need tests:** leaving while a hook is out, dying in flight or during a reload, joining while an enemy appears. A normal run never meets them, and a reviewer found all four.
 - **Commit only behind the check:** `tools/check.sh && git commit`. One version was saved with a failing test because the two were separate commands.

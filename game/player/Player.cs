@@ -122,6 +122,18 @@ public partial class Player : Node3D
     /// <summary>Whom I watch while I am dead; null for the organ.</summary>
     public Fighter? Watched { get; private set; }
 
+    /// <summary>Play goes on: takes the mouse. Not from another window; then a click takes it.</summary>
+    public void Take()
+    {
+        if (DisplayServer.GetName() == "headless" || Apoptosis.Shoot.Arg("shoot", "") != "")
+        {
+            Busy = false;
+            return;
+        }
+        Busy = !GetWindow().HasFocus();
+        Input.MouseMode = Busy ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+    }
+
     /// <summary>Watches the next teammate, or the one before.</summary>
     public void Switch(int by) => _watched += by;
 
