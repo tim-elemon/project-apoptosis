@@ -12,3 +12,7 @@ obj/
 
 graphify-out/
 __pycache__/
+
+# Bought sounds to try out: their licence may not allow sharing the files.
+/sound_options/*
+!/sound_options/.gdignore

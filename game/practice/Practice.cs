@@ -224,8 +224,7 @@ public partial class Practice : Node3D
                 _arena.SetLayout(GD.RandRange(1, 15));
                 break;
             case Key.K:
-                Sfx.Wetness = (Sfx.Wetness + 1) % 3;
-                Sfx.Land();
+                Sfx.NextStep();
                 break;
             case Key.Minus or Key.KpSubtract:
                 Player.MouseSpeed = Math.Max(0.02f, Player.MouseSpeed - 0.02f);
@@ -253,7 +252,7 @@ public partial class Practice : Node3D
             Restart();
         _text.Text = $"""
             {(_match.Waves > 0 ? "" : "N enemies   Backspace back to the start   H hold the arena still   L change the floor\n")}WASD run   Space jump   Shift dash   C or Ctrl slide   mouse: fire, aim   R reload   F hook
-            - / + mouse speed ({Player.MouseSpeed:0.00})   K steps and landings ({new[] { "dry, as in Roblox", "damp", "damp, without letting go" }[Sfx.Wetness]})   Esc free the mouse   F3 hide this
+            - / + mouse speed ({Player.MouseSpeed:0.00})   K steps and landings ({Sfx.StepName})   Esc free the mouse   F3 hide this
             speed {new Vector2(body.Speed.X, body.Speed.Z).Length():0}   {Engine.GetFramesPerSecond()} fps   longest frame {_frames.Max():0} ms   players {_match.Fighters.Count}
             """;
     }

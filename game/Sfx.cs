@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Apoptosis.Rules;
 using Godot;
 
@@ -31,7 +33,7 @@ public static class Sfx
         var players = new AudioStreamPlayer[Voices];
         for (var i = 0; i < Voices; i++)
         {
-            players[i] = new AudioStreamPlayer { Stream = GD.Load<AudioStream>($"res://assets/audio/{name}.wav"), Bus = Outside.Contains(name) ? "Outside" : "Master" };
+            players[i] = new AudioStreamPlayer { Stream = name.EndsWith(".wav") ? AudioStreamWav.LoadFromFile(name) : GD.Load<AudioStream>($"res://assets/audio/{name}.wav"), Bus = Outside.Contains(name) ? "Outside" : "Master" };
             ((SceneTree)Engine.GetMainLoop()).Root.AddChild(players[i]);
         }
         return players;
@@ -50,9 +52,26 @@ public static class Sfx
     }
 
     /// <summary>Steps and landings: 0 dry as in Roblox, 1 damp, 2 damp without the flesh letting go.</summary>
-    public static int Wetness { get; set; } = 1;
+    public static int Wetness { get; private set; } = 1;
 
-    public static void Step() => Play(Wetness == 0 ? "step" : $"step_wet{Wetness}_{GD.Randi() % 3}", Wetness == 0 ? 0.13 : 0.16, 0.85 + GD.Randf() * 0.15);
+    // WAV files in sound_options/ come after the three of our own. Not in the finished game: the folder is only on this PC.
+    private static string[] Extra { get; } = Options();
 
-    public static void Land() => Play(Wetness == 0 ? "land" : $"land_wet{Wetness}", 0.45, Wetness == 0 ? 1 : 0.9 + GD.Randf() * 0.1);
+    private static string[] Options()
+    {
+        var folder = ProjectSettings.GlobalizePath("res://sound_options");
+        return Directory.Exists(folder) ? [.. Directory.GetFiles(folder, "*.wav", new EnumerationOptions { RecurseSubdirectories = true }).Order()] : [];
+    }
+
+    public static string StepName => Wetness < 3 ? new[] { "dry", "damp", "damp 2" }[Wetness] : Path.GetFileNameWithoutExtension(Extra[Wetness - 3]);
+
+    public static void NextStep()
+    {
+        Wetness = (Wetness + 1) % (3 + Extra.Length);
+        Land();
+    }
+
+    public static void Step() => Play(Wetness > 2 ? Extra[Wetness - 3] : Wetness == 0 ? "step" : $"step_wet{Wetness}_{GD.Randi() % 3}", Wetness == 0 ? 0.13 : 0.16, 0.85 + GD.Randf() * 0.15);
+
+    public static void Land() => Play(Wetness > 2 ? Extra[Wetness - 3] : Wetness == 0 ? "land" : $"land_wet{Wetness}", 0.45, Wetness == 0 ? 1 : 0.9 + GD.Randf() * 0.1);
 }

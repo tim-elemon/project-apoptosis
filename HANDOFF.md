@@ -50,7 +50,7 @@ Everything that is not the same, on purpose or not yet.
 | Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
 | The practice room runs at 1.05 times the normal speed | The user's class level gives them that in Roblox, so the two compare fairly. A match will use the real level |
 | Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
-| Steps and landings sound damp | The user's wish: in Roblox they sound like concrete. They chose damp on 2026-12-30, without the small sinking tones ("pac-man"). `K` in practice compares three versions |
+| Steps and landings sound damp | The user's wish: in Roblox they sound like concrete. They chose damp on 2026-12-30, without the small sinking tones ("pac-man"). `K` in practice compares three versions, and every WAV put into `sound_options/` (not in Git: bought sounds may not be shared) |
 | A teammate is a faceted cell in their class's colour with a dark nucleus | Decided: no Roblox avatars |
 | The HUD stays the same number of pixels on big screens | As in Roblox. It may look small on a 4K screen: a size setting is an option for phase 8 |
 | A match starts from a plain menu with an organ and a bed to choose, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
