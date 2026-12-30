@@ -49,8 +49,8 @@ public static class Sfx
         AudioServer.AddBusEffect(bus, new AudioEffectReverb { RoomSize = 0.8f, Damping = 0.5f, Dry = 0.8f, Wet = 0.35f });
     }
 
-    /// <summary>How wet steps and landings sound: 0 as in Roblox, 1 damp, 2 wet, 3 soaked.</summary>
-    public static int Wetness { get; set; } = 2;
+    /// <summary>Steps and landings: 0 dry as in Roblox, 1 damp, 2 damp without the flesh letting go.</summary>
+    public static int Wetness { get; set; } = 1;
 
     public static void Step() => Play(Wetness == 0 ? "step" : $"step_wet{Wetness}_{GD.Randi() % 3}", Wetness == 0 ? 0.13 : 0.16, 0.85 + GD.Randf() * 0.15);
 

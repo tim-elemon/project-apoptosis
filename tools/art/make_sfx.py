@@ -251,9 +251,9 @@ CUES = {
 }
 
 
-def squish(gen, sec, deep, wet):
-    """A foot pressed into wet flesh: a soft push, slime squeezed out of it, and the flesh letting go. All of it only falls.
-    `deep` is the pitch of the push in Hz, `wet` how much slime there is (1 damp, 2 wet, 3 soaked)."""
+def squish(gen, sec, deep, lets_go):
+    """A foot pressed into damp flesh: a soft push, slime squeezed out of it, and (`lets_go`) the flesh coming off again.
+    `deep` is the pitch of the push in Hz. No bubbles: small tones that sink sounded like Pac-Man."""
     x = t(sec)
 
     def slime(start, end, length):
@@ -267,21 +267,19 @@ def squish(gen, sec, deep, wet):
         return a * grains * np.clip(y / 0.006, 0, 1) * np.exp(-y * 4 / length)
 
     push = np.sin(2 * np.pi * np.cumsum(deep * (0.5 + 0.5 * np.exp(-x * 22))) / RATE) * np.exp(-x * 7 / sec) * np.clip(x / 0.004, 0, 1)
-    layers = [(0, 0.9, push), (0, 0.5 + 0.3 * wet, slime(2000, 420, sec * 0.55)), (sec * 0.42, 0.15 + 0.3 * wet, slime(1500, 380, sec * 0.55))]
-    for _ in range(2 * wet): # bubbles that pop low and sink
-        y = t(0.035)
-        hz = gen.uniform(190, 330)
-        layers.append((gen.uniform(0.02, sec * 0.7), gen.uniform(0.12, 0.3), np.sin(2 * np.pi * np.cumsum(hz * (0.6 + 0.4 * np.exp(-y * 60))) / RATE) * np.sin(np.pi * y / 0.035)))
+    layers = [(0, 0.9, push), (0, 0.8, slime(2000, 420, sec * 0.55))]
+    if lets_go:
+        layers.append((sec * 0.42, 0.45, slime(1500, 380, sec * 0.55)))
     return mix(*layers)
 
 
 def squishes():
-    """Steps and landings, in three wetnesses to choose from. They have their own random generator, so they change nothing else."""
-    for wet in (1, 2, 3):
-        gen = np.random.default_rng(100 + wet)
+    """Damp steps and landings: 1 with the flesh letting go, 2 without. They have their own random generator, so they change nothing else."""
+    for kind in (1, 2):
+        gen = np.random.default_rng(101)
         for i, deep in enumerate((96, 88, 104)):
-            yield f"step_wet{wet}_{i}", squish(gen, 0.2 + 0.02 * wet, deep, wet)
-        yield f"land_wet{wet}", mix((0, 1, squish(gen, 0.34 + 0.04 * wet, 84, wet)), (0.03, 0.7, squish(gen, 0.3, 70, wet)))
+            yield f"step_wet{kind}_{i}", squish(gen, 0.22, deep, kind == 1)
+        yield f"land_wet{kind}", mix((0, 1, squish(gen, 0.38, 84, kind == 1)), (0.03, 0.7, squish(gen, 0.3, 70, kind == 1)))
 
 
 LOOPS = {"room"}
@@ -361,7 +359,7 @@ if __name__ == "__main__":
 
     wet = {name: finish(name, raw) for name, raw in squishes()}
     for name, a in wet.items():
-        # The steps of one wetness are equally loud, and so are the landings. Pushed into saturation until they are.
+        # The steps of one kind are equally loud, and so are the landings. Pushed into saturation until they are.
         most = max(loud(b) for other, b in wet.items() if other[:-1] == name[:-1])
         drive = 0.1
         while loud(a) < most * 0.97 and drive < 6:

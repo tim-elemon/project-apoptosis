@@ -49,7 +49,7 @@ Everything that is not the same, on purpose or not yet.
 | Movement is worked out 120 times a second, Roblox 60, and drawn in between | Smoother on fast screens |
 | The practice room runs at 1.05 times the normal speed | The user's class level gives them that in Roblox, so the two compare fairly. A match will use the real level |
 | Mouse speed 0.26 degrees per count | The user's Roblox setting at the time of the port. Becomes a setting |
-| Steps and landings sound wet | The user's wish: in Roblox they sound like concrete. `K` in practice compares four versions |
+| Steps and landings sound damp | The user's wish: in Roblox they sound like concrete. They chose damp on 2026-12-30, without the small sinking tones ("pac-man"). `K` in practice compares three versions |
 | A teammate is a faceted cell in their class's colour with a dark nucleus | Decided: no Roblox avatars |
 | The HUD stays the same number of pixels on big screens | As in Roblox. It may look small on a 4K screen: a size setting is an option for phase 8 |
 | A match has five waves, starts from a plain menu, and ends with PLAY AGAIN | Until the lobby and the title screen exist |
@@ -222,7 +222,7 @@ Not decided yet:
 - **Height is grown, not built:** shelves wind up the pillars like bracket fungus, and walls stand in pairs like folds of tissue.
 - **Movement is momentum:** the player keeps speed by chaining dash, slide, jump and wall. Only something solid may take it at once. No slam, no stamina bar.
 - **Guns crack, flesh bursts, the ward stays soft.** Combat sounds are close to real guns: instant, bright noise over a low thump, one voice per class. Lobby sounds stay below 1.8 kHz. Nothing squeaky or with a high pitch, ever; the generator enforces it.
-- **Steps and landings are wet flesh, not concrete** (the user, 2026-12-30): a soft push, slime squeezed out, the flesh letting go. Everything in it falls in pitch, so it squishes and never squeaks. Three wetnesses until the user has chosen (`K` in practice).
+- **Steps and landings are wet flesh, not concrete** (the user, 2026-12-30): a soft push, slime squeezed out, the flesh letting go. Damp was chosen, not wetter. It is noise only: small sinking tones ("bubbles") sounded like Pac-Man to the user, rising ones would squeak.
 - **Gold means "shoot here".** Only the weak point of an enemy is a golden knot, so a teammate's nucleus is dark.
 - **Guns are grown, not built:** muscle, bone ribs and tendon around a glowing chamber. No metal, no straight edges.
 - **Everything is faceted** (the user's wish): arenas, enemies, guns, props in the hub, and the pieces and sprites of every hit, blast and death. No round, airbrushed shapes. An enemy has 330 to 870 triangles, a gun 1,000 to 2,000.
