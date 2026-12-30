@@ -96,5 +96,18 @@ public partial class Acts : Node3D
             chasing |= go.Length() > 5 && to.Length() > 1 && to.Normalized().Dot(go.Normalized()) > Math.Cos(Mathf.DegToRad(35));
         }
         _player.Chasing = chasing;
+        // While Clonal Strike is held, one antibody for every marked species spins up in front of the gun.
+        var share = _player.Holding is > 0.1 and var held && held < P.HoldTime ? (float)(held / P.HoldTime) : 0;
+        var count = share > 0 && me is { Class.Id: "BCell" } ? me.Marks.Length : 0;
+        if (count == 0)
+            return;
+        var eye = GetViewport().GetCamera3D().GlobalTransform;
+        for (var i = 1; i <= count; i++)
+        {
+            var turn = (float)i / count * Mathf.Tau + share * share * 7;
+            var far = 1.9f - 1.1f * share;
+            var outward = new Vector3(Mathf.Cos(turn), Mathf.Sin(turn), 0);
+            Fx.Piece("antibody", eye.Basis * Basis.LookingAt(outward, Vector3.Back), eye * (outward * far + new Vector3(0, -0.3f, -4 + share)), Ui.Accent, 0.3f);
+        }
     }
 }

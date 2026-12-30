@@ -11,6 +11,7 @@ namespace Apoptosis;
 /// For pictures: start=waves, practice or join skips the menu, still=1 stops the arena, eye=x,y,z and at=x,y,z put a camera somewhere, clean=1 hides the text,
 /// stage=lungs, bed=hard and enemies=EColi,Candida choose the fight, organ=0.2 leaves that share of the organ's health,
 /// class=BCell, level=9, perks=bank_shot,perfect_match and cards=clonal_echo choose what I am,
+/// marks=EColi,Candida marks them for Clonal Strike, deal=1 opens the choice of cards,
 /// hold=forward,jump keeps keys down, press=ability presses one once, harm=60 hurts me, end=1 loses the match.
 /// </summary>
 public partial class Practice : Node3D
@@ -56,6 +57,10 @@ public partial class Practice : Node3D
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - 0.5).Timeout += () => _match!.Hurt(_match.Me!, harm.ToFloat(), _arena.Organ);
         if (Shoot.Arg("kill", "") is { Length: > 0 } kill) // seconds before the picture at which every enemy dies
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - kill.ToFloat()).Timeout += () => _match!.Enemies.ToList().ForEach(e => _match.Harm(e, 1e6, _match.Me!));
+        if (Shoot.Arg("marks", "") is { Length: > 0 } marks) // species marked for Clonal Strike
+            GetTree().CreateTimer(1).Timeout += () => _match!.Me!.Marks = marks.Split(',');
+        if (Shoot.Arg("deal", "") != "") // the card choice opens a second before it
+            GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - 1).Timeout += () => _match!.Deal();
         if (Shoot.Arg("end", "") != "") // the organ falls a second before it
             GetTree().CreateTimer(Shoot.Arg("wait", "2").ToFloat() - 1).Timeout += () => _match!.ReachOrgan(_match.Spawn("Salmonella"), 1e6);
         foreach (var key in Shoot.Arg("hold", "").Split(',', StringSplitOptions.RemoveEmptyEntries))

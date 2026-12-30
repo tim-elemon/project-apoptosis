@@ -193,6 +193,19 @@ public partial class Match
                 Offer(f, []);
     }
 
+    /// <summary>For pictures: the third wave is over and won.</summary>
+    public void Deal()
+    {
+        while (_state.WaveIndex < 3)
+        {
+            _state.Phase = Phase.Waiting;
+            _state.StartNextWave(1);
+        }
+        _state.RemainingSpawns.Clear();
+        _state.EndObjective(true, Fighters.Keys);
+        AfterWave();
+    }
+
     // `avoid` keeps the cards a player just turned down out of the new hand, as long as enough others are left.
     private void Offer(Fighter me, string[] avoid)
     {
