@@ -17,7 +17,7 @@ public partial class Arena : Node3D
     private const float Near = 110;
     private const float OrganLight = 1.8f; // the lamp inside of it shines through
     private const float PedestalLight = 1.5f;
-    private const float NeonLight = 6;
+    private const float NeonLight = 3; // more, and the halo turns red
     private const float VeinLight = 0.12f; // measured against Roblox, as the factors in SceneGrade
 
     // A resting place that moves. Decoration on it moves along.
@@ -252,7 +252,7 @@ public partial class Arena : Node3D
                 (look, color.A) = (look + Flat, 0);
             if (look == "Neon")
             {
-                color = (color.SrgbToLinear() * 1.25f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
+                color = (color.SrgbToLinear() * 1.6f).LinearToSrgb().Clamp(); // measured in Roblox, all three organs
                 color = Shine(color, SceneGrade.Of(StageId).Unfilmed(color));
             }
             if (clear > 0)

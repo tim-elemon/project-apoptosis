@@ -111,6 +111,8 @@ public partial class Fx : Node3D
 
     private const float GibLight = 1.6f; // as bright as Roblox shows them
 
+    private const float GlobLight = 2.2f;
+
     private static Fx? _here;
 
     private readonly List<Splat> _splats = [];
@@ -387,7 +389,7 @@ public partial class Fx : Node3D
                 _splats.Add(new Splat { At = g.At, Color = g.Color.SrgbToLinear(), Size = 0.8f, Turn = Rand(0, Mathf.Tau), Spin = Rand(-2.8f, 2.8f), Life = 0.4f });
             }
             _globs[i] = g;
-            _flesh["chunk"].Add(Basis.Identity.Scaled(Vector3.One * g.Size), g.At, g.Color.SrgbToLinear() * GibLight);
+            _flesh["chunk"].Add(Basis.Identity.Scaled(Vector3.One * g.Size), g.At, g.Color.SrgbToLinear() * GlobLight);
             // The tail of the last 0.28 s: thinner and clearer towards its end.
             const int pieces = 6;
             var length = g.Speed * Math.Min(g.Age * g.Life, 0.28f) / pieces;

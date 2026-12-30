@@ -80,8 +80,8 @@ public sealed record SceneGrade(
             FogLightEnergy = FogFactor,
             FogSkyAffect = 0,
             GlowEnabled = Tuning.Visuals.Bloom > 0,
-            GlowIntensity = 0.3f * (float)Tuning.Visuals.Bloom,
-            GlowHdrThreshold = 0.9f, // after exposure: neon only, or enemies close by would white out the screen
+            GlowIntensity = 1.1f * (float)Tuning.Visuals.Bloom,
+            GlowHdrThreshold = 0.8f, // after exposure: neon only, or enemies close by would white out the screen
             GlowNormalized = false,
             GlowHdrScale = 1 / Brightest,
             GlowBlendMode = Environment.GlowBlendModeEnum.Additive,

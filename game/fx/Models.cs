@@ -48,10 +48,10 @@ public static class Models
     }
 
     /// <summary>Its painted glow as strong as Roblox shows it on enemies. The material is shared, so once is enough for all of its kind.</summary>
-    public static void Dim(MeshInstance3D part)
+    public static void Dim(MeshInstance3D part, float glow = 0.45f)
     {
         using var look = (BaseMaterial3D)part.Mesh.SurfaceGetMaterial(0);
-        look.EmissionEnergyMultiplier = 0.45f;
+        look.EmissionEnergyMultiplier = glow;
     }
 
     /// <summary>Everything a fight needs. Whoever holds this keeps it loaded: reading a model when its first enemy appears stops the game for 150 ms.</summary>

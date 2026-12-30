@@ -57,6 +57,7 @@ Everything that is not the same, on purpose or not yet.
 | The end screen waits for a click instead of ending after 12 s | There is no lobby to go back to yet |
 | Teammates do not stop shots or hooks | They have no solid body here. In Roblox their avatar did. Ask the user when several people can play |
 | Joining only works on the same PC | Codes over the internet come in phase 9 |
+| The DNA knots of enemies shine, but without a halo | With one, an enemy at your face turned the screen white |
 | The droplets' shine is missing | Small; later with the polish |
 | The whole border drawing is shown | Roblox rejected its left half |
 
@@ -128,9 +129,9 @@ Not decided yet:
 - **A material per batch must be the same object** if code changes it later. Only one of five got the glow of the veins.
 - **.NET holds pictures until after Godot has shut down,** which prints errors at exit. Drop them in `_ExitTree`.
 
-- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. The threshold lies above all else, and neon gets six times the light in its strongest channels (`Arena.Shine`), less in the others, or orange would glow red. Only the three narrowest glow levels are used: wider ones are twice as broad as in Roblox.
+- **Bloom takes everything bright, not only what glows.** Bright enemies right in front of the camera whitened the whole screen. The threshold lies above all else, and neon gets three times the light in its strongest channels (`Arena.Shine`), less in the others: more, and orange glows red. With a threshold of 0.3 the halo had the purest colour, but an enemy at your face blinded you; 0.8 is the balance. Only the three narrowest glow levels are used: wider ones are twice as broad as in Roblox.
 - **Wait for Roblox's best graphics before taking a reference.** Studio starts at the lowest level and climbs for about 45 s (`settings().Rendering.AutoFRMLevel`, wait for 20). Before that there is no glow and tissue looks soft; a whole fit was made against such pictures. All `still_*` are from level 20 or 21 since 2026-12-30, without the gun.
-- **Neon in Roblox is brighter than its colour,** not whiter.
+- **Neon in Roblox is about 1.6 times brighter than its colour,** not whiter.
 - **Roblox places a mesh by its middle.** A file whose origin is at its foot stands half its height too high; it hid the glowing tips of the villi.
 - **Compare the contrast, not only the colour.** The average colour was right while fine lines were up to 1.5 times as strong as in Roblox. Far tissue fades a little towards a smoother picture (`blurred` in `tissue.gdshader`).
 - **Roblox's "organic" material pattern mixes pieces of the picture.** In the liver it comes out finer than its 22 studs: 19 fit there.

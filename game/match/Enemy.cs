@@ -105,7 +105,7 @@ public partial class Enemy : Node3D
         }
         // The glowing knot of DNA shows where to aim; the skin around it is as large as what counts.
         var knot = Models.Prop("nucleoid");
-        Models.Dim(knot);
+        Models.Dim(knot, 0.7f);
         var box3 = knot.GetAabb();
         var scale = weakSize * 0.92f / Math.Max(box3.Size.X, box3.Size.Y);
         knot.Transform = new Transform3D(Basis.Identity.Scaled(Vector3.One * scale), _weakAt + Vector3.Forward * weakSize * 0.3f - box3.GetCenter() * scale);

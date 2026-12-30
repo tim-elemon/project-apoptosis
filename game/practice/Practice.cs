@@ -69,7 +69,7 @@ public partial class Practice : Node3D
     {
         var camera = new Camera3D { Fov = 84, Far = 1200 };
         _menu.AddChild(camera);
-        camera.LookAtFromPosition(_arena.Organ + new Vector3(50, 30, 60), _arena.Organ);
+        camera.LookAtFromPosition(_arena.Organ + new Vector3(-50, 23, 60), _arena.Organ);
         var middle = new Control();
         _menu.AddChild(middle);
         middle.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
